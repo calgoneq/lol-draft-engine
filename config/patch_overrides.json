@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "current_version": "16.22.1",
+      "previous_version": "16.21.1",
+      "source_url": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-22-notes/",
+      "champions": {
+        "136": {
+          "gamma": 0.25,
+          "reason": "Aurelion Sol: E damage and AP scaling buff."
+        },
+        "42": {
+          "gamma": 0.25,
+          "reason": "Corki: R damage and bonus AD scaling buff."
+        },
+        "10": {
+          "gamma": 0.25,
+          "reason": "Kayle: Q and R cooldown buffs."
+        },
+        "805": {
+          "gamma": 0.25,
+          "reason": "Locke: Q damage and W duration nerfs."
+        },
+        "57": {
+          "gamma": 0.25,
+          "reason": "Maokai: Q target-health scaling buff."
+        },
+        "800": {
+          "gamma": 0.15,
+          "reason": "Mel: midscope update to base stats, passive and abilities."
+        },
+        "950": {
+          "gamma": 0.25,
+          "reason": "Naafiri: Q healing and W bonus AD buffs."
+        },
+        "68": {
+          "gamma": 0.25,
+          "reason": "Rumble: R AP scaling buff."
+        },
+        "98": {
+          "gamma": 0.25,
+          "reason": "Shen: Q monster damage buff."
+        },
+        "901": {
+          "gamma": 0.25,
+          "reason": "Smolder: W explosion damage buff."
+        },
+        "412": {
+          "gamma": 0.25,
+          "reason": "Thresh: base AD and R damage nerfs."
+        },
+        "112": {
+          "gamma": 0.25,
+          "reason": "Viktor: health growth and R AP scaling buffs."
+        },
+        "157": {
+          "gamma": 0.25,
+          "reason": "Yasuo: Q total AD scaling nerf."
+        },
+        "904": {
+          "gamma": 0.25,
+          "reason": "Zaahen: Q cooldown buff."
+        }
+      }
+    }
+  ]
+}

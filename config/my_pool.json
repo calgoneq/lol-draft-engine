@@ -1,0 +1,24 @@
+{
+  "game_name": "calgoneq",
+  "tag_line": "EUNE",
+  "puuid": null,
+  "pool": [
+    {
+      "champion_id": 498,
+      "role": "BOTTOM",
+      "comfort_weight": 1.0,
+      "enabled": true,
+      "notes": "Xayah — jedyny main BOTTOM, przypięta zgodnie z deklaracją użytkownika",
+      "pinned": true
+    }
+  ],
+  "primary_role": "BOTTOM",
+  "allowed_roles": [
+    "TOP",
+    "JUNGLE",
+    "MIDDLE",
+    "BOTTOM",
+    "UTILITY"
+  ],
+  "off_role_mode": "safe_meta"
+}

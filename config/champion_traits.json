@@ -1,0 +1,36 @@
+{
+  "_comment": "Starter heuristic composition tags, not empirical or sourced expert ratings. Scale 0.0 - 1.0. Missing champions use defaults; null range means unknown. HardCC is derived from matches in Phase 2.",
+  "_default": {
+    "engage": 0.2,
+    "disengage": 0.2,
+    "waveclear": 0.5,
+    "range_type": null
+  },
+  "traits": {
+    "Malphite": { "engage": 1.0, "disengage": 0.1, "waveclear": 0.4, "range_type": "MELEE" },
+    "Leona": { "engage": 1.0, "disengage": 0.3, "waveclear": 0.1, "range_type": "MELEE" },
+    "Nautilus": { "engage": 0.95, "disengage": 0.3, "waveclear": 0.3, "range_type": "MELEE" },
+    "Rakan": { "engage": 0.95, "disengage": 0.7, "waveclear": 0.1, "range_type": "RANGED" },
+    "Amumu": { "engage": 0.95, "disengage": 0.2, "waveclear": 0.6, "range_type": "MELEE" },
+    "Sejuani": { "engage": 0.9, "disengage": 0.4, "waveclear": 0.5, "range_type": "MELEE" },
+    "Zac": { "engage": 0.95, "disengage": 0.3, "waveclear": 0.5, "range_type": "MELEE" },
+    "Janna": { "engage": 0.1, "disengage": 1.0, "waveclear": 0.4, "range_type": "RANGED" },
+    "Gragas": { "engage": 0.7, "disengage": 0.9, "waveclear": 0.7, "range_type": "MELEE" },
+    "Braum": { "engage": 0.4, "disengage": 0.9, "waveclear": 0.2, "range_type": "MELEE" },
+    "Poppy": { "engage": 0.5, "disengage": 0.9, "waveclear": 0.4, "range_type": "MELEE" },
+    "Milio": { "engage": 0.1, "disengage": 0.85, "waveclear": 0.2, "range_type": "RANGED" },
+    "Lulu": { "engage": 0.2, "disengage": 0.85, "waveclear": 0.3, "range_type": "RANGED" },
+    "Anivia": { "engage": 0.3, "disengage": 0.8, "waveclear": 1.0, "range_type": "RANGED" },
+    "Sivir": { "engage": 0.6, "disengage": 0.4, "waveclear": 1.0, "range_type": "RANGED" },
+    "Ziggs": { "engage": 0.2, "disengage": 0.5, "waveclear": 1.0, "range_type": "RANGED" },
+    "Viktor": { "engage": 0.2, "disengage": 0.4, "waveclear": 0.95, "range_type": "RANGED" },
+    "Xerath": { "engage": 0.2, "disengage": 0.3, "waveclear": 0.95, "range_type": "RANGED" },
+    "Orianna": { "engage": 0.6, "disengage": 0.5, "waveclear": 0.85, "range_type": "RANGED" },
+    "Ahri": { "engage": 0.6, "disengage": 0.4, "waveclear": 0.8, "range_type": "RANGED" },
+    "Syndra": { "engage": 0.5, "disengage": 0.6, "waveclear": 0.85, "range_type": "RANGED" },
+    "Ashe": { "engage": 0.8, "disengage": 0.4, "waveclear": 0.5, "range_type": "RANGED" },
+    "Varus": { "engage": 0.7, "disengage": 0.3, "waveclear": 0.7, "range_type": "RANGED" },
+    "Kled": { "engage": 0.9, "disengage": 0.2, "waveclear": 0.6, "range_type": "MELEE" },
+    "Sion": { "engage": 0.8, "disengage": 0.2, "waveclear": 0.85, "range_type": "MELEE" }
+  }
+}

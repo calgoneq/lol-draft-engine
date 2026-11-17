@@ -1,0 +1,30 @@
+[project]
+name = "lol-draft-engine"
+version = "0.1.0"
+description = "League draft diagnostics, Riot history collection and chronological ETL"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "lightgbm[polars]>=4.7.0",
+    "numpy>=2.5.4",
+    "polars>=2.1.0",
+    "psutil>=7.2.2",
+    "pydantic>=2.14.3",
+    "python-dotenv>=1.2.4",
+    "rich>=15.0.0",
+    "scikit-learn>=1.9.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+

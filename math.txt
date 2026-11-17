@@ -1,0 +1,182 @@
+# LoL Master+ Terminal Draft Engine — Specyfikacja Koncepcyjna i Matematyczna
+
+## 1. Cel projektu i kontekst (SoloQ Master+ / 2026)
+* **Cel:** Lekka, natychmiastowo działająca aplikacja terminalowa (CLI/TUI) wspomagająca podejmowanie decyzji w lobby SoloQ na poziomie **Master+ (~100 LP)**.
+* **Założenie przewodnie:** Zamiast generycznych „tier-list” i nakładek z reklamami, aplikacja łączy dane metowe (Master+/Diamond+), prywatną pulę i historię gracza, matematykę kompozycji/spików oraz walidację ML w jednym, spójnym modelu decyzyjnym.
+* **Kontekst mechanik gry (stan na 2026):**
+  * **Questy Ról:** Szybsza farma, płyty i zabójstwa przyspieszają ukończenie questów (np. 20. poziom + ulepszony Teleport na Topie, 7. slot na przedmioty dla ADC). Z tego powodu przewaga we wczesnym etapie gry (`GD@15`) bezpośrednio przyspiesza power spiki.
+  * **Aegis of Valor (od patcha 26.15):** Brak ochrony przed stratą LP i brak wymogu oceny mistrzowskiej — autofill daje jedynie x2 LP za wygraną, a porażka odejmuje punkty normalnie.
+  * **Kary za Dodge w Apex Tier (Master+):** Dodge kosztuje **-20 LP oraz uderza w MMR** (ponadto przenosi autofilla). Próg ostrzegawczy dla dodge'a musi być ustawiony znacznie surowiej niż w niższych dywizjach.
+
+---
+
+## 2. Bezpieczeństwo konta (Vanguard i zasady Riotu)
+* **Zero ingerencji w proces gry:** Od października 2026 Vanguard blokuje nieautoryzowanym aplikacjom dostęp do pamięci gry. Aplikacja nigdy nie dotyka procesu samej gry ani nie wstrzykuje kodu.
+* **Wyłącznie lokalne LCU API w trybie *read-only*:**
+  * Połączenie przez `127.0.0.1` na podstawie lokalnego pliku `lockfile` klienta LoL-a (port + hasło).
+  * Odczyt wyłącznie jawnego stanu lobby z endpointu `GET /lol-champ-select/v1/session` (przypisana rola, bany, locki i hovery).
+* **Funkcje bezwzględnie zakazane (nie implementować):**
+  * Brak „lobby revealera” (odkrywania ukrytych nicków sojuszników).
+  * Brak automatyzacji klikania (auto-pick, auto-ban).
+* **Źródła danych statycznych i meczowych:**
+  * Mapowanie nazw/ID championów i wersji patcha: **Data Dragon** (`ddragon.leagueoflegends.com`).
+  * Baza danych offline (SQLite/JSON aktualizowana raz dziennie lub po patchu): własny scraper na oficjalnym **Riot API** (`LEAGUE-V4` dla listy Master/GM/Challenger + `MATCH-V5`) lub przetworzone statystyki agregatorów z filtrów Diamond+/Master+.
+
+---
+
+## 3. Architektura wysokiego poziomu (4 warstwy)
+1. **LCU Watcher (Live State):** Polling co 0.5–1 s lub WebSocket na `/lol-champ-select/v1/session`.
+2. **Baza Danych Offline/Cache:** Zaktualizowane macierze bazowe, matchupów, synergii, czasów spików i wektorów cech (SQLite / NumPy arrays ładowane do RAM-u przy starcie).
+3. **Profil Osobisty (`my_pool.json`):** Lista postaci użytkownika, przypisane wagi komfortu, osobiste statystyki WR i prywatne matchupy.
+4. **Silnik Scoringowy + Terminal UI:** Matematyka logitowa + opcjonalny walidator ML (*Two-Stage*) + odświeżany widok w terminalu (np. Python `rich`/`textual` albo Node/TS `@hasagi/core` + `ink`/`chalk`).
+
+---
+
+## 4. Fundament matematyczny: Przestrzeń logitowa (Log-Odds)
+Wszystkie składowe sumują się liniowo w przestrzeni **log-odds**, a na końcu przekształcane są sigmoidalnie na prawdopodobieństwo wygranej $P(\text{Win}) \in (0\%, 100\%)$:
+
+$$z = \text{logit}(p) = \ln\left(\frac{p}{1 - p}\right) \qquad \Longleftrightarrow \qquad P(\text{Win}) = \sigma(z) = \frac{1}{1 + e^{-z}}$$
+
+Całkowita ocena stanu draftu (z perspektywy Blue Side):
+
+$$Z_{\text{Blue}} = \beta_{\text{side}} + \sum_{i \in \text{Blue}} S_i - \sum_{j \in \text{Red}} S_j + \text{Interakcje}_{5\text{v}5} + \text{Kompozycja} + \text{Tempo/Spiki}$$
+
+---
+
+## 5. Przetwarzanie danych: Sample Size, Patch Update i Czyszczenie
+
+### 5.1. Hierarchiczny Bayes dla siły bazowej ($\hat{p}_c$)
+Aby uniknąć szumu na małych próbkach w Master+ i na starcie nowego patcha, łączymy 3 źródła:
+1. Master+ obecny patch ($n_{\text{M+}}$)
+2. Diamond+ obecny patch ($n_{\text{D+}}$)
+3. Poprzedni patch ($p_{\text{prev}}$) tłumiony **współczynnikiem szoku patcha** $\gamma \in [0, 1]$ (dla postaci zmienionych w patch notes lub z nowym core itemem $\gamma \to 0$; dla nietkniętych $\gamma$ jest wysokie):
+
+$$\hat{p}_c = \frac{n_{\text{M+}} \cdot p_{\text{M+}} + k_1 \cdot p_{\text{D+}} + (k_2 \cdot \gamma) \cdot p_{\text{prev}}}{n_{\text{M+}} + k_1 + k_2 \cdot \gamma}$$
+
+### 5.2. Korekta inflacji tieru (Centrowanie)
+Ponieważ średnie WR graczy Master+ na agregatorach przekracza $50\%$ (gry przeciwko niższym dywizjom), centrujemy wynik względem średniego WR w danej lidze ($\bar{p}_{\text{tier}}$):
+
+$$B_c = \text{logit}(\hat{p}_c) - \text{logit}(\bar{p}_{\text{tier}})$$
+
+### 5.3. Znormalizowana Delta (Delta 2) i tłumienie próbką (Empirical Bayes Shrinkage)
+Liczymy resztę ponad oczekiwany wynik z sił bazowych obu postaci, a następnie tłumimy ją przy małej liczbie gier $n_{AB}$ (stała $C_{\text{pair}} \approx 150\text{--}250$):
+
+$$\delta_{A,B}^{\text{raw}} = \big(\text{logit}(p_{A \text{ vs } B}) - \text{logit}(\bar{p}_{\text{tier}})\big) - (B_A - B_B)$$
+
+$$\hat{\delta}_{A,B} = \delta_{A,B}^{\text{raw}} \cdot \frac{n_{AB}}{n_{AB} + C_{\text{pair}}}$$
+
+Identycznie wyznaczamy macierz **synergii** sojuszników $\hat{\sigma}_{A,C}$, odejmując $(B_A + B_C)$ od wspólnego logitu WR pary.
+
+---
+
+## 6. Prywatne matchupy i osobisty skill ($\theta_{\text{pers}}$)
+* **Osobisty offset na championie ($\alpha_c$)** na podstawie Twoich $N_c$ gier (np. $\tau_{\text{champ}} \approx 30$):
+
+$$\alpha_c = \big(\text{logit}(p_c^{\text{moje}}) - B_c^{\text{raw}}\big) \cdot \frac{N_c}{N_c + \tau_{\text{champ}}}$$
+
+* **Spersonalizowana delta matchupu ($\delta_{c,e}^{\text{final}}$)** łącząca globalny prior (globalna delta + Twój offset) z Twoją prywatną historią $n_{c,e}$ przeciwko rywalowi $e$ (np. $\tau_{\text{matchup}} \approx 15\text{--}20$):
+
+$$\delta_{c,e}^{\text{final}} = \frac{n_{c,e} \cdot \delta_{c,e}^{\text{moje}} + \tau_{\text{matchup}} \cdot (\hat{\delta}_{c,e}^{\text{global}} + \alpha_c)}{n_{c,e} + \tau_{\text{matchup}}}$$
+
+---
+
+## 7. Struktura 5v5, Kompozycje i Item Spiki
+
+### 7.1. Macierz wag par ról ($W_{r_i, r_j}$)
+Interakcje 1v1 i synergie 2v2 nie mają równej wagi. Silnik stosuje empiryczną macierz wag między rolami (np. większe wagi dla bezpośredniego matchupu na linii, interakcji `Jungle–Mid` oraz duetu `Bot+Sup vs Bot+Sup`, mniejsza waga dla wczesnej relacji `Top–ADC`).
+
+### 7.2. Wektor kompozycji ($\vec{F}_{\text{team}}$) i nieliniowe kary krzyżowe
+Każdy champion ma wektor cech:
+$$\vec{f}_c = \big[ \%AD, \%AP, \%True, \text{HardCC}, \text{Engage}, \text{Disengage}, \text{Frontline/EHP}, \text{Waveclear}, \text{Range} \big]$$
+
+Kluczowe kary uwzględniają **interakcję między oboma zespołami**:
+* **Damage Skew Penalty:** Kara za Full AD/AP zależy od ilości pancerza/frontline'u przeciwnika:
+  $$\text{Penalty}_{\text{dmg}} = -\lambda_{\text{dmg}} \cdot \max\left(0, \text{Skew}_{\text{AD}}(\text{My}) - 0.72\right)^2 \cdot \text{Frontline}(\text{Enemy})$$
+* **Deficyt Hard CC / Frontline'u:**
+  $$\text{Penalty}_{\text{CC}} = -\lambda_{\text{CC}} \cdot \max\left(0, \theta_{\text{CC}} - \sum_{i \in \text{My}} \text{HardCC}_i\right)^2$$
+* **Trójkąt archetypów (Poke / Engage / Disengage):**
+  $$\Delta_{\text{arch}} = -\lambda_{\text{arch}} \cdot \text{Poke}(\text{My}) \cdot \max\big(0, \text{Engage}(\text{Enemy}) - \text{Disengage}(\text{My})\big)$$
+
+### 7.3. Item Spiki, Krzywe Czasowe $P_c(t)$ i Okno Zamknięcia
+* Wektor siły postaci w trzech fazach gry (wyliczany z WR wg czasu trwania meczu oraz średnich czasów ukończenia 1. i 2. core itemu):
+  $$\vec{P}_c = \big[ P_{\text{early}}(0\text{--}15\text{m}), \; P_{\text{mid}}(15\text{--}25\text{m}), \; P_{\text{late}}(25+\text{m}) \big]$$
+* **Okno Zamknięcia (Closing Window Penalty / SpikeTrap):** Jeśli drużyna polega na wczesnych spikach (1–2 itemy), a przegrywa skalowanie w late i trafia na duży Waveclear + Disengage przeciwnika:
+  $$\text{SpikeTrap} = \max(0, \Delta T_{\text{early}} - \Delta T_{\text{late}}) \times \text{Waveclear}_{\text{Enemy}} \times \text{Disengage}_{\text{Enemy}}$$
+
+---
+
+## 8. Niekompletny draft (0/10 do 9/10), Flex Picki i Blind Pick
+
+### 8.1. Prawdziwy popyt w mecie (Unbanned Demand)
+Surowy Pick Rate ($PR$) jest zaniżany przez wysoki Ban Rate ($BR$). Rozkład warunkowy dla wolnych slotów liczymy z prawdziwego popytu wśród gier bez bana:
+
+$$D_{c,r} = \frac{PR_{c,r}}{1 - BR_c}$$
+
+Po wykluczeniu zbanowanych i wybranych postaci w lobby normalizujemy $D_{c,r}$ do $100\%$, otrzymując rozkład $P(c \mid r, \text{StanLobby})$.
+
+### 8.2. Silnik Banów na stanie 0/10
+Na starcie lobby rekomendacja banów maksymalizuje **oczekiwane usunięte zagrożenie**:
+
+$$\text{BanValue}(e) = P_{\text{enemy\_picks}}(e) \times \Big[ \max(0, B_e) + \Delta \text{PoolDrop}(e) \Big] \times \big(1 - P_{\text{ally\_wants}}(e)\big)$$
+
+Gdzie $\Delta \text{PoolDrop}(e)$ to spadek wartości Twojej puli (szczególnie pod Twój planowany first pick), jeśli $e$ pozostanie otwarty.
+
+### 8.3. Blind Pick Score (Racjonalna odpowiedź wroga + CVaR)
+Przeciwnik w Masterze nie losuje postaci — szuka kontry. Modelujemy odpowiedź wroga przez Softmax z parametrem kontrowania $\kappa$:
+
+$$p'(e \mid c) \propto D_{e,r} \cdot e^{-\kappa \cdot \hat{\delta}_{c,e}}$$
+
+Łączymy wartość oczekiwaną pod $p'$ z miarą ryzyka ogonowego **CVaR** (średnia z najgorszych $15\%$ możliwych odpowiedzi wroga):
+
+$$\text{BlindScore}(c) = \mathbb{E}_{p'}[\hat{\delta}_{c,e}] - \lambda_{\text{risk}} \cdot \text{CVaR}_{15\%}(c)$$
+
+### 8.4. Bayesowskie rozwiązywanie Flex Picków
+Dla zablokowanych flex picków wroga przypisujemy wektor prawdopodobieństw ról $\vec{P}(\text{Rola} \mid c)$ i aktualizujemy go dynamicznie **twierdzeniem Bayesa** z każdym kolejnym pickiem przeciwnika, na bieżąco przeliczając matchupy na liniach.
+
+---
+
+## 9. Analiza wszystkich 10 slotów i Wpływ każdego gracza ($\pm$)
+
+### 9.1. Predykcje dla otwartych ról (Sojusznicy i Przeciwnicy)
+Dla każdego otwartego slota w obu drużynach silnik przelicza kandydatów (z puli metowej dla danej roli) i wyświetla Top 3–5 najlepszych odpowiedzi (*Best-Response*) w aktualnym stanie draftu — zarówno czego powinien szukać Twój team, jak i na jakie kontry prawdopodobnie poluje wróg.
+
+### 9.2. Trzy miary wpływu każdego gracza ($\pm$)
+1. **Marginal Shift ($\Delta WP_k$):** Chronologiczna zmiana przewidywanego WR po locku gracza $k$: $\Delta WP_k = WP_k - WP_{k-1}$.
+2. **Shapley Attribution ($\phi_i$):** Sprawiedliwy podział końcowej przewagi logitowej $Z_{\text{total}}$ na wszystkich 10 graczy (bez podwójnego liczenia synergii i kontr; suma udziałów Blue minus Red równa się dokładnie $Z_{\text{total}}$):
+   $$\phi_i = B_i + \frac{1}{2}\sum_{a \in \text{Allies}} \hat{\sigma}_{i,a} + \frac{1}{2}\sum_{e \in \text{Enemies}} \hat{\delta}_{i,e} + \phi_i^{\text{comp/spike}}$$
+3. **Pick Regret:** Różnica między wybraną postacią a maksymalnym dostępnym wynikiem dla tej roli w momencie wyboru ($\text{Score}(\text{wybrany}) - \max \text{Score}$). Oddziela wymuszony trudny blind pick od słabej decyzji gracza.
+
+---
+
+## 10. Dodatkowe 5 sygnałów uwzględnionych w modelu
+1. **Rozbieżność $\Delta \text{GD@15}$ vs $\Delta \text{WR}$:** Oddzielne przewidywanie przewagi w złocie w 15. minucie i końcowego WR (informuje, czy trzeba grać agresywnie o wczesne Questy Ról, czy spokojnie skalować).
+2. **Skos OTP / Mastery Inflation (Skill-Floor Penalty):** Różnica między ogólnym WR postaci a WR graczy z małą liczbą gier (chroni przed rekomendowaniem pułapek zawyżanych przez graczy z 500+ grami, np. Katarina/Nidalee/Singed, jako sytuacyjnych picków).
+3. **Empiryczny bias stron mapy ($\beta_{\text{side}}$):** Bazowa przewaga Blue vs Red w Master+ w bieżącym patchu.
+4. **Macierz wag par ról ($W_{r_i, r_j}$):** Zróżnicowanie wpływu poszczególnych linii/synergii na wynik.
+5. **Próg alarmowy dla Dodge'a w Apex Tier:** Skalibrowany pod karę `-20 LP + MMR` (ostrzeżenie dopiero przy skrajnie niskim WP, np. poniżej ~38–40%, lub ewidentnym trollu).
+
+---
+
+## 11. Rola Machine Learning (Hybryda / Walidator) i Czas wykonania
+
+### 11.1. Benchmark czasowy w lobby (CPU)
+Trening modeli odbywa się **offline** (raz na tydzień/patch). W lobby wykonywane jest wyłącznie szybkie wnioskowanie (*inference*) w batchu:
+* **Bez modelu ML (czysty silnik matematyczny z analityczną wartością oczekiwaną):** ~15–60 ms na pełny cykl odświeżenia lobby (z czego sam silnik to ~5–25 ms).
+* **Z modelem ML (architektura *Two-Stage Re-ranking* — ML sprawdza stan lobby + Top 15 kandydatów wyłonionych przez wzory):** ~20–80 ms łącznie (samo odpytanie LightGBM / małego MLP w ONNX na batchu trwa ~2–15 ms; ładowanie wag ~100–300 ms jednorazowo przy starcie programu).
+
+### 11.2. Strategia Hybrydowa (2 poziomy ML)
+1. **Poziom 1 — Kalibracja wag silnika (Regresja Logistyczna Ridge):**
+   Wyuczenie optymalnych wag dla składowych silnika (`w_lane`, `w_synergy`, `lambda_dmg`, `lambda_CC`, `w_spike`) na 50–100 tys. gier z Riot API zamiast zgadywania ręcznego. Zero narzutu czasowego w locie, pełna odporność na nowe patche.
+2. **Poziom 2 — Residual ML Validator (*Model Resztkowy*):**
+   Lekki model (`LightGBM` albo mały `MLP` w ONNX) trenowany offline na **zagregowanych cechach 10 postaci i składowych silnika** (nie na surowych ID championów, dzięki czemu nie starzeje się tak szybko na nowym patchu).
+   * **Cel uczenia:** Przewidywanie **błędu (resztki)** silnika matematycznego: $\text{Target} = \text{Wynik meczu} - \hat{P}_{\text{silnik\_logitowy}}$.
+   * **Rola w terminalu:** Wyświetlanie walidacji `ML Check` obok wyniku głównego i sygnalizowanie ukrytych nieliniowych pułapek 3–4-osobowych przy większej rozbieżności między modelami.
+
+---
+
+## 12. Następny krok (do podjęcia w kolejnym kroku) — Roadmap programowania
+1. **Wybór stacku:** Python (`rich`/`textual` + `NumPy` + `SQLite` + `LightGBM`/`ONNX`) vs Node.js/TypeScript (`@hasagi/core` + `ink`/`chalk`).
+2. **Etap 1 (MVP LCU):** Skrypt czytający `lockfile`, pobierający Data Dragon i wypisujący na żywo stan `/lol-champ-select/v1/session` (testy na Customie / Practice Tool).
+3. **Etap 2 (Pipeline Danych):** Kolekcjoner Riot API (`LEAGUE-V4` + `MATCH-V5`) / parser źródeł + przeliczanie bazowych statystyk Bayesowskich do lokalnego SQLite.
+4. **Etap 3 (Silnik + TUI):** Implementacja modelu logitowego, pliku `my_pool.json`, symulacji 10 slotów, metryk Shapleya/Regretu oraz interfejsu terminalowego.
+5. **Etap 4 (Kalibracja i ML):** Skrypt uczący wagi regresją logistyczną oraz opcjonalny walidator *Residual ML* na zebranej bazie gier.

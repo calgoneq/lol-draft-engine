@@ -1,0 +1,472 @@
+{
+  "schema_version": 1,
+  "source": "synthetic",
+  "description": "Patch 16.22 EUNE SoloQ lineups and bans from a real Match-V5 result. Pick order and local perspective are simulated, with Xayah as Blue B1. Enemy roles and spells are hidden.",
+  "source_match_id": "EUN1_4028837252",
+  "frames": [
+    {
+      "gameflow": {
+        "phase": "ChampSelect",
+        "gameData": {
+          "gameId": 1,
+          "queue": {"id": 420}
+        }
+      },
+      "session": {
+        "gameId": 1,
+        "localPlayerCellId": 3,
+        "hasSimultaneousBans": true,
+        "hasSimultaneousPicks": false,
+        "myTeam": [
+          {"cellId": 0, "team": 1, "assignedPosition": "top", "championId": 0},
+          {"cellId": 1, "team": 1, "assignedPosition": "jungle", "championId": 0},
+          {"cellId": 2, "team": 1, "assignedPosition": "middle", "championId": 0},
+          {"cellId": 3, "team": 1, "assignedPosition": "bottom", "championId": 0},
+          {"cellId": 4, "team": 1, "assignedPosition": "utility", "championId": 0}
+        ],
+        "theirTeam": [
+          {"cellId": 5, "team": 2, "championId": 0},
+          {"cellId": 6, "team": 2, "championId": 0},
+          {"cellId": 7, "team": 2, "championId": 0},
+          {"cellId": 8, "team": 2, "championId": 0},
+          {"cellId": 9, "team": 2, "championId": 0}
+        ],
+        "actions": [
+          [
+            {"id": 4, "actorCellId": 3, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 9, "actorCellId": 8, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 10, "actorCellId": 9, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 5, "actorCellId": 4, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 2, "actorCellId": 1, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 7, "actorCellId": 6, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 8, "actorCellId": 7, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 1, "actorCellId": 0, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 3, "actorCellId": 2, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 6, "actorCellId": 5, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ]
+        ],
+        "bans": {
+          "myTeamBans": [],
+          "theirTeamBans": []
+        },
+        "timer": {"phase": "PLANNING"}
+      }
+    },
+    {
+      "gameflow": {
+        "phase": "ChampSelect",
+        "gameData": {
+          "gameId": 1,
+          "queue": {"id": 420}
+        }
+      },
+      "session": {
+        "gameId": 1,
+        "localPlayerCellId": 3,
+        "hasSimultaneousBans": true,
+        "hasSimultaneousPicks": false,
+        "myTeam": [
+          {"cellId": 0, "team": 1, "assignedPosition": "top", "championId": 0},
+          {"cellId": 1, "team": 1, "assignedPosition": "jungle", "championId": 0},
+          {"cellId": 2, "team": 1, "assignedPosition": "middle", "championId": 0},
+          {"cellId": 3, "team": 1, "assignedPosition": "bottom", "championId": 0},
+          {"cellId": 4, "team": 1, "assignedPosition": "utility", "championId": 0}
+        ],
+        "theirTeam": [
+          {"cellId": 5, "team": 2, "championId": 0},
+          {"cellId": 6, "team": 2, "championId": 0},
+          {"cellId": 7, "team": 2, "championId": 0},
+          {"cellId": 8, "team": 2, "championId": 0},
+          {"cellId": 9, "team": 2, "championId": 0}
+        ],
+        "actions": [
+          [
+            {"id": 4, "actorCellId": 3, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": true, "championId": 0}
+          ],
+          [
+            {"id": 9, "actorCellId": 8, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 10, "actorCellId": 9, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 5, "actorCellId": 4, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 2, "actorCellId": 1, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 7, "actorCellId": 6, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 8, "actorCellId": 7, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 1, "actorCellId": 0, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 3, "actorCellId": 2, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 6, "actorCellId": 5, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ]
+        ],
+        "bans": {
+          "myTeamBans": [55, 8, 91, 39, 11],
+          "theirTeamBans": [157, 92, 111, 55, 910]
+        },
+        "timer": {"phase": "BAN_PICK"}
+      }
+    },
+    {
+      "gameflow": {
+        "phase": "ChampSelect",
+        "gameData": {
+          "gameId": 1,
+          "queue": {"id": 420}
+        }
+      },
+      "session": {
+        "gameId": 1,
+        "localPlayerCellId": 3,
+        "hasSimultaneousBans": true,
+        "hasSimultaneousPicks": false,
+        "myTeam": [
+          {"cellId": 0, "team": 1, "assignedPosition": "top", "championId": 0},
+          {"cellId": 1, "team": 1, "assignedPosition": "jungle", "championId": 0},
+          {"cellId": 2, "team": 1, "assignedPosition": "middle", "championId": 0},
+          {"cellId": 3, "team": 1, "assignedPosition": "bottom", "championId": 498},
+          {"cellId": 4, "team": 1, "assignedPosition": "utility", "championId": 0}
+        ],
+        "theirTeam": [
+          {"cellId": 5, "team": 2, "championId": 0},
+          {"cellId": 6, "team": 2, "championId": 0},
+          {"cellId": 7, "team": 2, "championId": 0},
+          {"cellId": 8, "team": 2, "championId": 0},
+          {"cellId": 9, "team": 2, "championId": 0}
+        ],
+        "actions": [
+          [
+            {"id": 4, "actorCellId": 3, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 498}
+          ],
+          [
+            {"id": 9, "actorCellId": 8, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": true, "championId": 0},
+            {"id": 10, "actorCellId": 9, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": true, "championId": 0}
+          ],
+          [
+            {"id": 5, "actorCellId": 4, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 2, "actorCellId": 1, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 7, "actorCellId": 6, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 8, "actorCellId": 7, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 1, "actorCellId": 0, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 3, "actorCellId": 2, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 6, "actorCellId": 5, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ]
+        ],
+        "bans": {
+          "myTeamBans": [55, 8, 91, 39, 11],
+          "theirTeamBans": [157, 92, 111, 55, 910]
+        },
+        "timer": {"phase": "BAN_PICK"}
+      }
+    },
+    {
+      "gameflow": {
+        "phase": "ChampSelect",
+        "gameData": {
+          "gameId": 1,
+          "queue": {"id": 420}
+        }
+      },
+      "session": {
+        "gameId": 1,
+        "localPlayerCellId": 3,
+        "hasSimultaneousBans": true,
+        "hasSimultaneousPicks": false,
+        "myTeam": [
+          {"cellId": 0, "team": 1, "assignedPosition": "top", "championId": 0},
+          {"cellId": 1, "team": 1, "assignedPosition": "jungle", "championId": 0},
+          {"cellId": 2, "team": 1, "assignedPosition": "middle", "championId": 0},
+          {"cellId": 3, "team": 1, "assignedPosition": "bottom", "championId": 498},
+          {"cellId": 4, "team": 1, "assignedPosition": "utility", "championId": 0}
+        ],
+        "theirTeam": [
+          {"cellId": 5, "team": 2, "championId": 0},
+          {"cellId": 6, "team": 2, "championId": 0},
+          {"cellId": 7, "team": 2, "championId": 0},
+          {"cellId": 8, "team": 2, "championId": 145},
+          {"cellId": 9, "team": 2, "championId": 267}
+        ],
+        "actions": [
+          [
+            {"id": 4, "actorCellId": 3, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 498}
+          ],
+          [
+            {"id": 9, "actorCellId": 8, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 145},
+            {"id": 10, "actorCellId": 9, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 267}
+          ],
+          [
+            {"id": 5, "actorCellId": 4, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": true, "championId": 0},
+            {"id": 2, "actorCellId": 1, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": true, "championId": 0}
+          ],
+          [
+            {"id": 7, "actorCellId": 6, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 8, "actorCellId": 7, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 1, "actorCellId": 0, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 3, "actorCellId": 2, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 6, "actorCellId": 5, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ]
+        ],
+        "bans": {
+          "myTeamBans": [55, 8, 91, 39, 11],
+          "theirTeamBans": [157, 92, 111, 55, 910]
+        },
+        "timer": {"phase": "BAN_PICK"}
+      }
+    },
+    {
+      "gameflow": {
+        "phase": "ChampSelect",
+        "gameData": {
+          "gameId": 1,
+          "queue": {"id": 420}
+        }
+      },
+      "session": {
+        "gameId": 1,
+        "localPlayerCellId": 3,
+        "hasSimultaneousBans": true,
+        "hasSimultaneousPicks": false,
+        "myTeam": [
+          {"cellId": 0, "team": 1, "assignedPosition": "top", "championId": 0},
+          {"cellId": 1, "team": 1, "assignedPosition": "jungle", "championId": 77},
+          {"cellId": 2, "team": 1, "assignedPosition": "middle", "championId": 0},
+          {"cellId": 3, "team": 1, "assignedPosition": "bottom", "championId": 498},
+          {"cellId": 4, "team": 1, "assignedPosition": "utility", "championId": 497}
+        ],
+        "theirTeam": [
+          {"cellId": 5, "team": 2, "championId": 0},
+          {"cellId": 6, "team": 2, "championId": 0},
+          {"cellId": 7, "team": 2, "championId": 0},
+          {"cellId": 8, "team": 2, "championId": 145},
+          {"cellId": 9, "team": 2, "championId": 267}
+        ],
+        "actions": [
+          [
+            {"id": 4, "actorCellId": 3, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 498}
+          ],
+          [
+            {"id": 9, "actorCellId": 8, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 145},
+            {"id": 10, "actorCellId": 9, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 267}
+          ],
+          [
+            {"id": 5, "actorCellId": 4, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 497},
+            {"id": 2, "actorCellId": 1, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 77}
+          ],
+          [
+            {"id": 7, "actorCellId": 6, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": true, "championId": 0},
+            {"id": 8, "actorCellId": 7, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": true, "championId": 0}
+          ],
+          [
+            {"id": 1, "actorCellId": 0, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0},
+            {"id": 3, "actorCellId": 2, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": false, "championId": 0}
+          ],
+          [
+            {"id": 6, "actorCellId": 5, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ]
+        ],
+        "bans": {
+          "myTeamBans": [55, 8, 91, 39, 11],
+          "theirTeamBans": [157, 92, 111, 55, 910]
+        },
+        "timer": {"phase": "BAN_PICK"}
+      }
+    },
+    {
+      "gameflow": {
+        "phase": "ChampSelect",
+        "gameData": {
+          "gameId": 1,
+          "queue": {"id": 420}
+        }
+      },
+      "session": {
+        "gameId": 1,
+        "localPlayerCellId": 3,
+        "hasSimultaneousBans": true,
+        "hasSimultaneousPicks": false,
+        "myTeam": [
+          {"cellId": 0, "team": 1, "assignedPosition": "top", "championId": 0},
+          {"cellId": 1, "team": 1, "assignedPosition": "jungle", "championId": 77},
+          {"cellId": 2, "team": 1, "assignedPosition": "middle", "championId": 0},
+          {"cellId": 3, "team": 1, "assignedPosition": "bottom", "championId": 498},
+          {"cellId": 4, "team": 1, "assignedPosition": "utility", "championId": 497}
+        ],
+        "theirTeam": [
+          {"cellId": 5, "team": 2, "championId": 0},
+          {"cellId": 6, "team": 2, "championId": 104},
+          {"cellId": 7, "team": 2, "championId": 517},
+          {"cellId": 8, "team": 2, "championId": 145},
+          {"cellId": 9, "team": 2, "championId": 267}
+        ],
+        "actions": [
+          [
+            {"id": 4, "actorCellId": 3, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 498}
+          ],
+          [
+            {"id": 9, "actorCellId": 8, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 145},
+            {"id": 10, "actorCellId": 9, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 267}
+          ],
+          [
+            {"id": 5, "actorCellId": 4, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 497},
+            {"id": 2, "actorCellId": 1, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 77}
+          ],
+          [
+            {"id": 7, "actorCellId": 6, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 104},
+            {"id": 8, "actorCellId": 7, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 517}
+          ],
+          [
+            {"id": 1, "actorCellId": 0, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": true, "championId": 0},
+            {"id": 3, "actorCellId": 2, "type": "pick", "isAllyAction": true, "completed": false, "isInProgress": true, "championId": 0}
+          ],
+          [
+            {"id": 6, "actorCellId": 5, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": false, "championId": 0}
+          ]
+        ],
+        "bans": {
+          "myTeamBans": [55, 8, 91, 39, 11],
+          "theirTeamBans": [157, 92, 111, 55, 910]
+        },
+        "timer": {"phase": "BAN_PICK"}
+      }
+    },
+    {
+      "gameflow": {
+        "phase": "ChampSelect",
+        "gameData": {
+          "gameId": 1,
+          "queue": {"id": 420}
+        }
+      },
+      "session": {
+        "gameId": 1,
+        "localPlayerCellId": 3,
+        "hasSimultaneousBans": true,
+        "hasSimultaneousPicks": false,
+        "myTeam": [
+          {"cellId": 0, "team": 1, "assignedPosition": "top", "championId": 887},
+          {"cellId": 1, "team": 1, "assignedPosition": "jungle", "championId": 77},
+          {"cellId": 2, "team": 1, "assignedPosition": "middle", "championId": 238},
+          {"cellId": 3, "team": 1, "assignedPosition": "bottom", "championId": 498},
+          {"cellId": 4, "team": 1, "assignedPosition": "utility", "championId": 497}
+        ],
+        "theirTeam": [
+          {"cellId": 5, "team": 2, "championId": 0},
+          {"cellId": 6, "team": 2, "championId": 104},
+          {"cellId": 7, "team": 2, "championId": 517},
+          {"cellId": 8, "team": 2, "championId": 145},
+          {"cellId": 9, "team": 2, "championId": 267}
+        ],
+        "actions": [
+          [
+            {"id": 4, "actorCellId": 3, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 498}
+          ],
+          [
+            {"id": 9, "actorCellId": 8, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 145},
+            {"id": 10, "actorCellId": 9, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 267}
+          ],
+          [
+            {"id": 5, "actorCellId": 4, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 497},
+            {"id": 2, "actorCellId": 1, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 77}
+          ],
+          [
+            {"id": 7, "actorCellId": 6, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 104},
+            {"id": 8, "actorCellId": 7, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 517}
+          ],
+          [
+            {"id": 1, "actorCellId": 0, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 887},
+            {"id": 3, "actorCellId": 2, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 238}
+          ],
+          [
+            {"id": 6, "actorCellId": 5, "type": "pick", "isAllyAction": false, "completed": false, "isInProgress": true, "championId": 0}
+          ]
+        ],
+        "bans": {
+          "myTeamBans": [55, 8, 91, 39, 11],
+          "theirTeamBans": [157, 92, 111, 55, 910]
+        },
+        "timer": {"phase": "BAN_PICK"}
+      }
+    },
+    {
+      "gameflow": {
+        "phase": "ChampSelect",
+        "gameData": {
+          "gameId": 1,
+          "queue": {"id": 420}
+        }
+      },
+      "session": {
+        "gameId": 1,
+        "localPlayerCellId": 3,
+        "hasSimultaneousBans": true,
+        "hasSimultaneousPicks": false,
+        "myTeam": [
+          {"cellId": 0, "team": 1, "assignedPosition": "top", "championId": 887},
+          {"cellId": 1, "team": 1, "assignedPosition": "jungle", "championId": 77},
+          {"cellId": 2, "team": 1, "assignedPosition": "middle", "championId": 238},
+          {"cellId": 3, "team": 1, "assignedPosition": "bottom", "championId": 498},
+          {"cellId": 4, "team": 1, "assignedPosition": "utility", "championId": 497}
+        ],
+        "theirTeam": [
+          {"cellId": 5, "team": 2, "championId": 80},
+          {"cellId": 6, "team": 2, "championId": 104},
+          {"cellId": 7, "team": 2, "championId": 517},
+          {"cellId": 8, "team": 2, "championId": 145},
+          {"cellId": 9, "team": 2, "championId": 267}
+        ],
+        "actions": [
+          [
+            {"id": 4, "actorCellId": 3, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 498}
+          ],
+          [
+            {"id": 9, "actorCellId": 8, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 145},
+            {"id": 10, "actorCellId": 9, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 267}
+          ],
+          [
+            {"id": 5, "actorCellId": 4, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 497},
+            {"id": 2, "actorCellId": 1, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 77}
+          ],
+          [
+            {"id": 7, "actorCellId": 6, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 104},
+            {"id": 8, "actorCellId": 7, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 517}
+          ],
+          [
+            {"id": 1, "actorCellId": 0, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 887},
+            {"id": 3, "actorCellId": 2, "type": "pick", "isAllyAction": true, "completed": true, "isInProgress": false, "championId": 238}
+          ],
+          [
+            {"id": 6, "actorCellId": 5, "type": "pick", "isAllyAction": false, "completed": true, "isInProgress": false, "championId": 80}
+          ]
+        ],
+        "bans": {
+          "myTeamBans": [55, 8, 91, 39, 11],
+          "theirTeamBans": [157, 92, 111, 55, 910]
+        },
+        "timer": {"phase": "FINALIZATION"}
+      }
+    }
+  ]
+}

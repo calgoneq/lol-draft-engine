@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-16",
+  "basis": "Conservative manual mechanical-complexity filter; not calibrated skill or a personal champion pool. Off-role macro remains uncertain.",
+  "roles": {
+    "TOP": [
+      {
+        "champion_id": 86,
+        "mechanical_complexity": 3.0,
+        "notes": "Garen"
+      },
+      {
+        "champion_id": 54,
+        "mechanical_complexity": 3.0,
+        "notes": "Malphite"
+      },
+      {
+        "champion_id": 36,
+        "mechanical_complexity": 3.0,
+        "notes": "DrMundo"
+      },
+      {
+        "champion_id": 75,
+        "mechanical_complexity": 3.0,
+        "notes": "Nasus"
+      },
+      {
+        "champion_id": 31,
+        "mechanical_complexity": 3.0,
+        "notes": "Chogath"
+      },
+      {
+        "champion_id": 82,
+        "mechanical_complexity": 3.0,
+        "notes": "Mordekaiser"
+      },
+      {
+        "champion_id": 875,
+        "mechanical_complexity": 3.0,
+        "notes": "Sett"
+      }
+    ],
+    "JUNGLE": [
+      {
+        "champion_id": 32,
+        "mechanical_complexity": 3.0,
+        "notes": "Amumu"
+      },
+      {
+        "champion_id": 33,
+        "mechanical_complexity": 3.0,
+        "notes": "Rammus"
+      },
+      {
+        "champion_id": 19,
+        "mechanical_complexity": 3.0,
+        "notes": "Warwick"
+      },
+      {
+        "champion_id": 20,
+        "mechanical_complexity": 3.0,
+        "notes": "Nunu"
+      },
+      {
+        "champion_id": 254,
+        "mechanical_complexity": 3.0,
+        "notes": "Vi"
+      },
+      {
+        "champion_id": 5,
+        "mechanical_complexity": 3.0,
+        "notes": "XinZhao"
+      },
+      {
+        "champion_id": 113,
+        "mechanical_complexity": 3.0,
+        "notes": "Sejuani"
+      },
+      {
+        "champion_id": 106,
+        "mechanical_complexity": 3.0,
+        "notes": "Volibear"
+      },
+      {
+        "champion_id": 154,
+        "mechanical_complexity": 3.0,
+        "notes": "Zac"
+      }
+    ],
+    "MIDDLE": [
+      {
+        "champion_id": 1,
+        "mechanical_complexity": 3.0,
+        "notes": "Annie"
+      },
+      {
+        "champion_id": 90,
+        "mechanical_complexity": 3.0,
+        "notes": "Malzahar"
+      },
+      {
+        "champion_id": 99,
+        "mechanical_complexity": 3.0,
+        "notes": "Lux"
+      },
+      {
+        "champion_id": 45,
+        "mechanical_complexity": 3.0,
+        "notes": "Veigar"
+      },
+      {
+        "champion_id": 711,
+        "mechanical_complexity": 3.0,
+        "notes": "Vex"
+      },
+      {
+        "champion_id": 3,
+        "mechanical_complexity": 3.0,
+        "notes": "Galio"
+      },
+      {
+        "champion_id": 127,
+        "mechanical_complexity": 3.0,
+        "notes": "Lissandra"
+      },
+      {
+        "champion_id": 50,
+        "mechanical_complexity": 3.0,
+        "notes": "Swain"
+      },
+      {
+        "champion_id": 147,
+        "mechanical_complexity": 3.0,
+        "notes": "Seraphine"
+      }
+    ],
+    "UTILITY": [
+      {
+        "champion_id": 37,
+        "mechanical_complexity": 3.0,
+        "notes": "Sona"
+      },
+      {
+        "champion_id": 16,
+        "mechanical_complexity": 3.0,
+        "notes": "Soraka"
+      },
+      {
+        "champion_id": 40,
+        "mechanical_complexity": 3.0,
+        "notes": "Janna"
+      },
+      {
+        "champion_id": 117,
+        "mechanical_complexity": 3.0,
+        "notes": "Lulu"
+      },
+      {
+        "champion_id": 111,
+        "mechanical_complexity": 3.0,
+        "notes": "Nautilus"
+      },
+      {
+        "champion_id": 89,
+        "mechanical_complexity": 3.0,
+        "notes": "Leona"
+      },
+      {
+        "champion_id": 57,
+        "mechanical_complexity": 3.0,
+        "notes": "Maokai"
+      },
+      {
+        "champion_id": 902,
+        "mechanical_complexity": 3.0,
+        "notes": "Milio"
+      },
+      {
+        "champion_id": 99,
+        "mechanical_complexity": 3.0,
+        "notes": "Lux"
+      },
+      {
+        "champion_id": 147,
+        "mechanical_complexity": 3.0,
+        "notes": "Seraphine"
+      },
+      {
+        "champion_id": 201,
+        "mechanical_complexity": 3.0,
+        "notes": "Braum"
+      }
+    ],
+    "BOTTOM": [
+      {
+        "champion_id": 202,
+        "mechanical_complexity": 4,
+        "notes": "Jhin"
+      },
+      {
+        "champion_id": 22,
+        "mechanical_complexity": 3,
+        "notes": "Ashe"
+      },
+      {
+        "champion_id": 21,
+        "mechanical_complexity": 3,
+        "notes": "Miss Fortune"
+      },
+      {
+        "champion_id": 51,
+        "mechanical_complexity": 5,
+        "notes": "Caitlyn"
+      },
+      {
+        "champion_id": 15,
+        "mechanical_complexity": 3,
+        "notes": "Sivir"
+      },
+      {
+        "champion_id": 110,
+        "mechanical_complexity": 5,
+        "notes": "Varus"
+      },
+      {
+        "champion_id": 222,
+        "mechanical_complexity": 4,
+        "notes": "Jinx — prosty podstawowy plan autoataków; Wildcard, nie main. Pozycjonowanie nadal wymagane."
+      }
+    ]
+  }
+}

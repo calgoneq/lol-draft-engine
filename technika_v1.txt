@@ -1,0 +1,134 @@
+# LoL Master+ Terminal Draft Engine — Roadmap Programowania i Architektura (Python)
+
+## 1. Kontekst projektu (dla przeglądu architektury)
+* **Cel:** Lekka aplikacja terminalowa (CLI/TUI) działająca na żywo podczas fazy Champ Select w SoloQ na poziomie **Master+ (~100 LP)**.
+* **Bezpieczeństwo (Vanguard / Riot ToS 2026):**
+  * Wyłącznie lokalne **LCU API** w trybie *read-only* (`127.0.0.1`, port + hasło z `lockfile`, endpointy `/lol-gameflow/v1/session` oraz `/lol-champ-select/v1/session`).
+  * Zero czytania pamięci procesu gry (Vanguard blokuje dostęp do pamięci gry nieautoryzowanym aplikacjom), zero wstrzykiwania kodu.
+  * Brak funkcji zakazanych (brak odkrywania ukrytych nicków sojuszników w SoloQ, brak auto-picka/auto-bana).
+* **Rdzeń obliczeniowy (założenia z etapu matematyki):**
+  * Ocena draftu w przestrzeni **log-odds** (sumowanie znormalizowanych delt 1v1 i synergii 2v2 ważonych macierzą ról, nieliniowych kar kompozycyjnych, krzywych czasowych / item spików, osobistych statystyk gracza oraz czynników dla niekompletnego draftu: *Unbanned Demand*, Bayesowski *Flex-Pick Solver*, Softmax + `CVaR 15%` dla blind picków, *Shapley Attribution*, *Marginal Shift*, *Pick Regret*).
+  * Budżet czasu na pełny cykl odświeżenia w lobby: **< 100 ms** (w praktyce 20–80 ms).
+
+---
+
+## 2. Architektura Danych: Polars vs Pandas vs NumPy
+Zamiast Pandasa stosujemy wyraźny rozdział na warstwę offline (ETL) oraz warstwę runtime (live loop):
+
+1. **Pipeline Offline (ETL 50–200 tys. gier + Feature Engineering + Trening ML) $\to$ `Polars` + `Parquet`**
+   * Polars (silnik w Ruście, format Apache Arrow, wielowątkowe `LazyFrame`) przetwarza miliony wierszy uczestników wielokrotnie szybciej i przy znacznie niższym zużyciu RAM-u niż Pandas.
+   * `LightGBM` od wersji `v4.7.0` natywnie przyjmuje ramki Polarsa (`lightgbm[polars]`), bez konieczności konwersji do Pandasa.
+2. **Pętla Live w Lobby (odświeżanie co ~0.5 s) $\to$ Czysty `NumPy` (`.npz`) + `dict`**
+   * W trakcie draftu **nie używamy ani Pandasa, ani Polarsa** — brak narzutu tworzenia ramek danych w pętli czasu rzeczywistego.
+   * Skrypt ETL w Polarsie na końcu eksportuje zagregowane, gotowe macierze (np. `170x170` macierze delt i synergii, wektory cech kompozycji, krzywe faz gry, prawdopodobieństwa ról dla flex picków) do jednego pliku binarnego **`artifacts/engine_cache.npz`**.
+   * Aplikacja terminalowa przy starcie wczytuje `.npz` do RAM-u i w lobby wykonuje wyłącznie szybkie indeksowanie oraz operacje wektorowe w NumPy.
+
+---
+
+## 3. Rekomendowany Stack Technologiczny (Python 3.12+)
+* **Zarządzanie projektem/pakietami:** `uv`
+* **HTTP / Async (LCU + Riot API):** `httpx` (`verify=False` wyłącznie dla lokalnego certyfikatu self-signed LCU)
+* **Odkrywanie procesu LCU (fallback dla `lockfile`):** `psutil`
+* **ETL i magazynowanie danych:** `polars`, format `.parquet` + wbudowany `sqlite3` (wyłącznie jako rejestr pobranych `match_id` do wznawiania scrapera)
+* **Silnik matematyczny live:** `numpy` + `pydantic` / `dataclasses`
+* **Interfejs w terminalu (TUI):** `rich` (`rich.live.Live` w v1 — stabilny, nie zabiera fokusu w grze; opcjonalnie migracja na `textual` w v2 pod skróty klawiszowe)
+* **Kalibracja wag i ML:** `scikit-learn` (`LogisticRegression` L2/Ridge) + `lightgbm[polars]`
+* **Testy:** `pytest` + zapisane prawdziwe JSON-y z LCU jako *fixtures*
+
+---
+
+## 4. Struktura Katalogów Projektu
+
+    lol-draft-engine/
+    ├── config/
+    │   ├── my_pool.json              # Pula postaci użytkownika, role, wagi komfortu
+    │   └── settings.toml             # Ścieżka do LoL-a, region (EUW1/EUN1), konfiguracja progów
+    ├── data/
+    │   ├── raw/                      # Surowe paczki meczów (.parquet) + stan kolejki (.sqlite)
+    │   └── artifacts/                # Wyjściowe macierze (.npz), champion_map.json, wagi ML
+    ├── src/
+    │   ├── lcu/
+    │   │   ├── connector.py          # Czytanie lockfile / psutil, połączenie HTTPS 127.0.0.1
+    │   │   └── session_parser.py     # Mapowanie JSON z /lol-champ-select/v1/session
+    │   ├── collector/
+    │   │   ├── ddragon.py            # Pobieranie aktualnych ID/nazw championów i itemów
+    │   │   ├── riot_api.py           # Rate-limiter + LEAGUE-V4 + MATCH-V5
+    │   │   └── my_history.py         # Pobieranie prywatnych gier użytkownika po PUUID
+    │   ├── etl/
+    │   │   ├── features.py           # Ekstrakcja wektorów cech (AD/AP/CC/Spiki/OTP)
+    │   │   └── build_matrices.py     # Polars Lazy ETL -> Bayes/Shrinkage -> eksport .npz
+    │   ├── engine/
+    │   │   ├── flex_solver.py        # Bayesowska estymacja ról dla theirTeam
+    │   │   ├── math_model.py         # Logity, delta, kompozycja, SpikeTrap, Shapley
+    │   │   └── simulator.py          # Best-response dla 10 slotów, bany 0/10, CVaR blind
+    │   ├── ml/
+    │   │   ├── calibrate_weights.py  # Regresja logistyczna (Ridge) na cechach silnika
+    │   │   └── train_residual.py     # LightGBM uczący się błędu (resztki) silnika
+    │   └── tui/
+    │       └── dashboard.py          # Widok Rich Live w terminalu
+    ├── tests/
+    │   └── fixtures/                 # Zapisane JSON-y z lobby do testów i benchmarków offline
+    └── main.py                       # Główna pętla aplikacji w lobby
+
+---
+
+## 5. Roadmap Programowania (5 Faz)
+
+### Faza 0: Setup środowiska i rejestracja (1–2h)
+1. Rejestracja projektu w **Riot Developer Portal** (wymagane przez Riot także dla narzędzi LCU; daje klucz API do zbierania danych).
+2. Inicjalizacja repozytorium przez `uv` + konfiguracja `.env` dla `RIOT_API_KEY`.
+3. Napisanie `ddragon.py`: pobieranie bieżącej wersji patcha oraz mapowania `champion_id <-> nazwa` i metadanych itemów.
+
+### Faza 1: LCU Connector & Lobby Recorder (2–3h)
+*Cel: Stabilny odczyt lobby i zebranie danych testowych offline bez ryzykowania LP.*
+1. **`connector.py`:** Odczyt `lockfile` (lub argumentów procesu `LeagueClientUx.exe` przez `psutil`), autoryzacja Basic Auth (`riot:<password>`) przez `httpx` z `verify=False` dla `127.0.0.1`.
+2. **Detekcja stanu gry:** Polling `/lol-gameflow/v1/session` $\to$ po wejściu w `ChampSelect` przełączenie na odpytywanie `/lol-champ-select/v1/session`.
+3. **`session_parser.py` + Zapis fixturek:**
+   * Przetestowanie w trybie Custom Draft i zrzucenie kilku pełnych JSON-ów sesji do `tests/fixtures/` na potrzeby dalszego developmentu offline.
+   * **Kluczowy niuans LCU w SoloQ:** `myTeam` zawiera pole `assignedPosition` (`top`, `jungle`, `middle`, `bottom`, `utility`) oraz `localPlayerCellId`, natomiast `theirTeam` **nie udostępnia ról przeciwników**. Parser musi więc z `theirTeam` i `actions` wyciągać same `championId`, bany, hovery i fazy (`PLANNING`, `BAN_PICK`, `FINALIZATION`), a role wrogów estymuje później `flex_solver.py`.
+
+### Faza 2: Kolekcjoner Riot API i Pipeline w Polars (1–2 wieczory)
+*Cel: Zbudowanie lokalnego cache mety Master+/Diamond+ oraz bazy prywatnych gier.*
+1. **`riot_api.py` (Async + Rate Limiter):**
+   * Obsługa limitów klucza deweloperskiego (20 req/s oraz 100 req/2 min) bez błędów `429` (token bucket / kolejka asynchroniczna) + rejestr pobranych `match_id` w `sqlite3` (możliwość bezpiecznego zatrzymania i wznowienia).
+   * Pobieranie puli graczy przez `LEAGUE-V4` (`/challengerleagues/`, `/grandmasterleagues/`, `/masterleagues/by-queue/RANKED_SOLO_5x5` zwracające `puuid`, a na początku patcha opcjonalnie strony z `league-exp-v4` dla Diamond I).
+   * Pobieranie historii gier przez `MATCH-V5` (`/lol/match/v5/matches/by-puuid/{puuid}/ids?queue=420&type=ranked`, następnie `/lol/match/v5/matches/{matchId}`).
+   * **Optymalizacja zapytań:** Nie pobierać `/timeline` dla wszystkich 100 tys. gier (podwaja koszt zapytań). Z samego obiektu `match` mamy obrażenia fizyczne/magiczne/nieuchronne, czas CC, czas gry, `teamPosition` i statystyki wczesnej fazy z `challenges`. `/timeline` dociągamy wyłącznie dla mniejszej podpróbki (np. 10–15 tys. gier) w celu dokładnej estymacji `GD@15` i timestampów 1./2. core item spiku.
+   * Zapis spłaszczonych rekordów uczestników (10 wierszy na mecz) paczkami do plików `.parquet`.
+2. **`my_history.py`:** Pobranie `PUUID` użytkownika (`ACCOUNT-V1`) i ściągnięcie prywatnych gier z sezonu do `my_games.parquet` + wygenerowanie/uzupełnienie `config/my_pool.json`.
+3. **`build_matrices.py` (Polars `LazyFrame`):**
+   * Agregacja bazowych WR z hierarchicznym Bayesem (M+ / D+ / poprzedni patch z czynnikiem szoku $\gamma$) oraz centrowaniem względem $\bar{p}_{\text{tier}}$.
+   * Wyznaczenie macierzy znormalizowanych delt 1v1 i synergii 2v2 z tłumieniem próbką ($C_{\text{pair}}$).
+   * Wyznaczenie rozkładów ról (pod flex picki), `Unbanned Demand` ($PR / (1 - BR)$), wektorów cech $\vec{f}_c$, krzywych czasowych $P_c(t)$ oraz skosu OTP / progu wejścia (opcjonalnie z `champion-mastery-v4` lub wariancji na graczy).
+   * Eksport gotowych macierzy do `data/artifacts/engine_cache.npz`.
+
+### Faza 3: Silnik Matematyczny w NumPy i Testy Jednostkowe (1 weekend)
+*Cel: Szybki, w pełni przetestowany silnik w RAM-ie.*
+Kolejność implementacji modułów (weryfikacja przez `pytest` na fixture'ach z Fazy 1):
+1. `flex_solver.py` — Bayesowskie aktualizowanie prawdopodobieństw ról dla `theirTeam` w trakcie draftu.
+2. `math_model.py` — Logity, prywatne matchupy, macierz wag par ról, wektory kompozycji + nieliniowe kary krzyżowe, `SpikeTrap`, bias stron mapy.
+3. `simulator.py` — Silnik banów `0/10`, ranking puli + `BlindScore` (Softmax + `CVaR 15%`), predykcje *Best-Response* Top-3 dla wszystkich otwartych ról, metryki wpływu 10 graczy (`Marginal Shift`, `Shapley Attribution`, `Pick Regret`) oraz alert dodge skalibrowany pod karę Apex Tier (`-20 LP + MMR`).
+4. **Benchmark wydajności:** Pomiar czasu wykonania na pełnym przebiegu draftu (cel: < 50 ms).
+
+### Faza 4: Terminal UI (`rich`) i Integracja Live (2–3h)
+*Cel: Przejrzysty dashboard w terminalu działający równolegle z klientem LoL-a.*
+1. `dashboard.py` oparty o `rich.live.Live` z 4 panelami:
+   * **Góra:** Bieżąca faza, szansa na wygraną Blue vs Red ($\%$), szacowane `GD@15` vs `Game WR`, alerty kompozycji / Dodge.
+   * **Lewy panel:** Ranking puli użytkownika (albo rekomendacje banów na `0/10`) + opcjonalny `Wildcard`.
+   * **Prawy panel:** Przewidywania Top-3 dla otwartych ról sojuszników i przeciwników + prawdopodobieństwa flex picków.
+   * **Dół:** Tabela 10 graczy z wpływem $\pm$ (`Shapley`, `Marginal Shift`, `Pick Regret`).
+2. `main.py` — Pętla odpytująca LCU z **renderowaniem wyłącznie przy zmianie stanu sesji** (brak migotania i zbędnego obciążenia CPU).
+
+### Faza 5: Kalibracja Wag i Residual ML Validator (1–2 wieczory)
+*Cel: Wykalibrowanie parametrów wzoru na realnych danych i dodanie walidatora nieliniowego.*
+1. **`calibrate_weights.py`:** Wyliczenie w Polarsie składowych silnika matematycznego dla zebranej bazy gier historycznych i dopasowanie wag (`w_lane`, `w_synergy`, kary kompozycyjne, wagi spików) za pomocą `LogisticRegression(penalty="l2")` w `scikit-learn`.
+2. **`train_residual.py`:** Policzenie resztki błędu silnika ($y - \hat{P}_{\text{logit}}$) i wytrenowanie lekkiego `LGBMRegressor` na ramce Polars (`lightgbm[polars]`) z zagregowanymi cechami 10 postaci (zamiast surowych one-hot ID, dla większej odporności na zmiany patcha).
+3. Integracja w `simulator.py` jako **Two-Stage Re-ranking** (ML ocenia bieżący stan + Top-15 kandydatów w ~2–15 ms) z wyświetleniem kolumny `ML Check` w terminalu.
+
+---
+
+## 6. Punkty do przeglądu architektury (Pytania kontrolne dla audytu)
+1. Czy podział **Polars + Parquet (Offline ETL) $\to$ NumPy `.npz` (Live Loop)** nie ma ukrytych wąskich gardeł przy aktualizacji danych między patchami?
+2. Jak najlepiej zaprojektować *Rate Limiter* dla klucza deweloperskiego Riot API w `httpx` / `asyncio` (20 req/s i 100 req/2 min), biorąc pod uwagę pobieranie z 2 różnych grup limitów (`LEAGUE-V4` vs `MATCH-V5`)?
+3. Czy przy budowie `flex_solver.py` dla `theirTeam` (gdzie LCU nie podaje ról wrogów) warto przewidzieć w `rich`/`textual` opcjonalny ręczny override roli dla gracza na etapie v2, czy sama estymacja Bayesa na poziomie Master+ wystarczy na start?
+4. Czy wyliczanie wektorów kompozycji $\vec{f}_c$ (AD/AP/CC/Frontline/Waveclear) powinno łączyć dane empiryczne z `MATCH-V5` (obrażenia, `timeCCingOthers`, `damageTaken`) z ręcznymi/półautomatycznymi tagami dla takich cech jak `Engage` i `Disengage`?

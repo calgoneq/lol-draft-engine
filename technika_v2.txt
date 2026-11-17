@@ -1,0 +1,280 @@
+# LoL Master+ Terminal Draft Engine — Specyfikacja Techniczna i Roadmap v2 (Python)
+
+> **Przeznaczenie dokumentu:** Kompletne źródło prawdy (matematyka + architektura + kontrakty danych + roadmap implementacji) gotowe do generowania kodu przez agenta AI. Wersja v2 zawiera poprawki po audycie technicznym oraz ustalenia zaakceptowane 2026-11-15 z `docs/architecture-review-2026-11-15.md`. Ten plik pozostaje główną specyfikacją projektu.
+
+---
+
+## 1. Cel, Założenia Domenowe (2026) i Bezpieczeństwo
+
+* **Cel systemu:** Lekka aplikacja terminalowa (CLI/TUI) działająca w czasie rzeczywistym podczas fazy Champ Select w SoloQ na poziomie **Master+ (~100 LP)**. Budżet czasu na pełne przeliczenie i odświeżenie widoku po zmianie stanu lobby: **< 100 ms** (docelowo 20–80 ms).
+* **Kontekst mechanik gry (2026):**
+  * **Questy Ról:** Przewaga w early game (`GD@15`, płyty, farma) przyspiesza ukończenie questów ról (20. poziom + ulepszone TP na Topie, 7. slot dla ADC), co bezpośrednio przyspiesza item spiki.
+  * **Aegis of Valor (od patcha 26.15):** Autofill daje 2x LP za wygraną, ale nie chroni przed stratą LP przy porażce i nie wymaga oceny mistrzowskiej.
+  * **Apex Tier Dodge Penalty (Master+):** Dodge kosztuje **-20 LP oraz uderza w MMR** (i przenosi autofilla). Próg ostrzegawczy dla alertu Dodge musi być surowy (np. `< 38–40%` przewidywanego WR lub jawny troll).
+* **Zasady bezpieczeństwa (Vanguard i Riot ToS):**
+  * **Zero odczytu pamięci procesu gry** (Vanguard aktywnie blokuje dostęp do pamięci gry) i zero wstrzykiwania kodu.
+  * Połączenie wyłącznie z lokalnym **LCU API** (`127.0.0.1`) w trybie **read-only**.
+  * **Funkcje zakazane (nie implementować):** brak odkrywania ukrytych nicków sojuszników (*lobby revealer*) oraz brak jakiejkolwiek automatyzacji klikania (*auto-pick*, *auto-ban*).
+
+---
+
+## 2. Stack Technologiczny (Python 3.12+)
+
+* **Zarządzanie środowiskiem:** `uv`
+* **HTTP / Async:** `httpx` (dla lokalnego LCU z zaufanym pakietem certyfikatów lub `verify=False` w izolowanym kliencie wyłącznie dla literalnego HTTPS `127.0.0.1`, bez proxy i przekierowań; dla Riot API pełna weryfikacja TLS i asynchroniczny klient z header-driven rate limiterem)
+* **Wykrywanie procesu LCU (fallback):** `psutil`
+* **Offline ETL i magazynowanie danych:** `polars` (`LazyFrame`) + `.parquet` + wbudowany `sqlite3` (wyłącznie do kolejkowania i deduplikacji `match_id`)
+* **Silnik live w RAM:** `numpy` (`.npz`) + `pydantic` / `dataclasses` (**zakaz używania Polarsa i Pandasa w pętli live lobby!**)
+* **Terminal UI (v1):** `rich` (`rich.live.Live` — nie kradnie fokusu okna podczas gry; opcjonalnie w v2 `textual`)
+* **Kalibracja i ML:** `scikit-learn >= 1.8` (`LogisticRegression(l1_ratio=0, C=...)` — **nie używać przestarzałego `penalty`**) + `lightgbm[polars]` (`v4.7.0+`)
+* **Testy:** `pytest` z blokadą sieci + jawnie oznaczone syntetyczne fixture’y oraz zanonimizowane zrzuty LCU do późniejszej weryfikacji integracyjnej. Klient lokalny używa wyłącznie GET; sesje i logi nie zawierają tokenów ani ukrytych tożsamości.
+
+---
+
+## 3. Struktura Katalogów Projektu
+
+    lol-draft-engine/
+    ├── config/
+    │   ├── my_pool.json              # Pula użytkownika (Riot championId, role, wagi komfortu)
+    │   ├── champion_traits.json      # Tagi eksperckie/CommunityDragon (Engage, Disengage, Waveclear)
+    │   └── settings.toml             # Ścieżka LoL, region (EUW1/EUN1), routing, progi alertów
+    ├── data/
+    │   ├── raw/                      # Paczki meczów (.parquet) + stan kolejki (.sqlite)
+    │   └── artifacts/                # engine_cache.npz, metadata.json, champion_map.json, modele ML
+    ├── src/
+    │   ├── common/
+    │   │   ├── types.py              # Kanoniczny Enum Role, struktury DraftState, PlayerSlot
+    │   │   └── config.py             # Ładowanie settings.toml i walidacja
+    │   ├── lcu/
+    │   │   ├── connector.py          # Czytanie lockfile / psutil, polling gameflow + SSL handling
+    │   │   ├── session_parser.py     # Parsing /lol-champ-select/v1/session (hover, lock, swapy, side)
+    │   │   └── capture.py            # Zapis anonimowych fixture’ów i replay offline
+    │   ├── collector/
+    │   │   ├── ddragon.py            # Aktualny patch, champion_id <-> nazwa, itemy
+    │   │   ├── patch_diff.py         # Porównanie patch t vs t-1 -> współczynnik szoku gamma
+    │   │   ├── rate_limiter.py       # Header-driven Rate Limiter osobny per host/routing
+    │   │   ├── riot_api.py           # LEAGUE-V4 + MATCH-V5 (+ opcjonalnie timeline sub-sample)
+    │   │   └── my_history.py         # ACCOUNT-V1 -> PUUID + prywatne gry z time decay
+    │   ├── etl/
+    │   │   ├── features.py           # Cechy per (champion_id, role), GD@15, OTP skew, spiki
+    │   │   └── build_matrices.py     # Polars Lazy ETL -> podział OOF/czasowy -> eksport .npz
+    │   ├── engine/
+    │   │   ├── flex_solver.py        # Łączny solver 5!=120 permutacji dla theirTeam
+    │   │   ├── math_model.py         # Logity, delty, (champ, role), Shapley 32/1024, SpikeTrap
+    │   │   └── simulator.py          # Best-response, bany 0/10, wektorowy CVaR blind, Pick Regret
+    │   ├── ml/
+    │   │   ├── calibrate_weights.py  # LogisticRegression(l1_ratio=0) na oddzielnym zbiorze OOF/time-split
+    │   │   └── train_residual.py     # LGBMClassifier z init_score=z_engine na log-odds
+    │   └── tui/
+    │       └── dashboard.py          # Rich Live (4 panele + ML Check + Dodge alert)
+    ├── tests/
+    │   └── fixtures/                 # Zrzuty JSON z LCU (SoloQ + Custom Draft)
+    └── main.py                       # Główna pętla event-driven w lobby
+
+---
+
+## 4. Kontrakty Danych (Kluczowe Inwarianty)
+
+1. **Kanoniczny Enum Ról:**
+   W całym systemie (LCU parser, `MATCH-V5`, `my_pool.json`, macierze `.npz`) używamy dokładnie 5 wartości:
+   `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY`.
+   LCU `assignedPosition` (np. `"top"`, `"utility"`) mapujemy przez `.upper()` przy parsowaniu; pusty string `""` (występujący w Custom Draft lub w `theirTeam`) mapujemy na `None`.
+2. **Indeksowanie cech i krzywych czasowych parą `(champion_id, role)`:**
+   Flex picki (np. Gragas, Karma, Maokai, Pantheon) mają różne obrażenia, `EHP`, `Waveclear` i spiki w zależności od linii. Wektory $\vec{f}_{c,r}$ i krzywe czasowe $P_{c,r}(t)$ muszą być przechowywane i indeksowane per `(champion_id, role)`.
+3. **Metadane artefaktu `.npz` (`data/artifacts/<patch>/metadata.json`, obok `engine_cache.npz`):**
+   Musi zawierać: `schema_version`, `patch`, `created_at`, `tier_baseline_wr` ($\bar{p}_{\text{tier}}$), `side_bias_logit` ($\beta_{\text{side}}$) oraz `champion_ids_order: list[int]`. W `my_pool.json` przechowujemy **Riotowe `champion_id`** (nie gęste indeksy macierzy) z bezpiecznym fallbackiem dla nowo wydanych postaci.
+4. **Schemat kolejki SQLite (`data/raw/collector.sqlite`):**
+   * `match_ids_queue (scope TEXT, match_id TEXT, region TEXT, discovered_at REAL, match_status TEXT, timeline_status TEXT, ... , PRIMARY KEY (scope, match_id))`. Scope izoluje przestrzenie PUUID kluczy API; statusy pobrań: `PENDING`, `DONE`, `MISSING`, `ERROR`. Powody odrzucenia domenowego (patch/remake/okno) są w raportach eksportu, nie globalnym statusie zasobu.
+   * Zapobiega wielokrotnemu pobieraniu tego samego meczu z udziałem wielu graczy Master+; wspólna deduplikacja dla historii prywatnej i globalnej.
+   * Szczegóły meczu i timeline mają niezależne statusy pobrania, licznik prób i czas następnej próby. Sukces szczegółów nie oznacza dostępnego timeline; brak timeline nie usuwa meczu.
+5. **Historia prywatna:** `my_games.parquet` zawiera jeden wiersz na `(match_id, puuid)`; `my_timeline_features.parquet` używa tego samego klucza i przechowuje cechy @10/@15, timestamp obserwacji, ID porównywanego uczestnika, wersję ekstraktora i flagi jakości. Surowe timeline’y są w skompresowanym cache per match ID. Ewentualna tabela zdarzeń używa `(match_id, participant_id, frame_index, event_index)`, nie samego timestampu.
+6. **Wyniki silnika:** `p_win`, `expected_gd15` i `recommendation_utility` to różne wielkości. Tylko `p_win` jest prognozą prawdopodobieństwa zwycięstwa.
+7. **Stan LCU:** nieznana strona mapy i rola pozostają `None`; pusty stan nie oznacza Blue Side. Wybór niezatwierdzony, hover i lock są odrębne. Historia locków zachowuje kolejność akcji, podczas gdy bieżący skład odzwierciedla swapy postaci. Zmiana licznika czasu nie zmienia semantycznego hasha draftu.
+
+---
+
+## 5. Specyfikacja Matematyczna (Wersja Poprawiona v2)
+
+### 5.1. Przestrzeń Logitowa
+$$z = \text{logit}(p) = \ln\left(\frac{p}{1 - p}\right), \qquad P(\text{Win}) = \sigma(z) = \frac{1}{1 + e^{-z}}$$
+
+Ocena z perspektywy Blue Side:
+$$Z_{\text{Blue}} = \beta_{\text{side}} + \sum_{i \in \text{Blue}} S_i - \sum_{j \in \text{Red}} S_j + \text{Interakcje}_{5\text{v}5} + \text{Kompozycja} + \text{Tempo/Spiki}$$
+
+### 5.2. Hierarchiczny Bayes, Szok Patcha i Shrinkage
+1. **Siła bazowa $\hat{p}_{c,r}$ — hierarchia z rzeczywistą masą dowodu:** znane konta kohorty Master+ ($n_M$), Diamond ($n_D$) i jawnie nieznana ranga pozostałych uczestników ($n_U$). $w_D=\min(n_D,k_{1,cap})$, $w_{prev}=k_2\gamma_c$.
+   $$\hat p_{c,r}=\frac{n_M p_M+n_U p_U+w_D p_D+k_0\bar p_{tier}+w_{prev}p_{prev}}{n_M+n_U+w_D+k_0+w_{prev}}$$
+   Startowo `base_prior_mass=100`, `diamond_prior_cap=50`; brak Diamond oznacza masę 0. Nieznanych rang nie oznaczać jako Master. W aktualnym artefakcie brak poprzedniego patcha: jego masa wynosi 0. Kohorta opisuje rangę przy pobraniu, nie historyczną.
+2. **Centrowanie inflacji tieru:**
+   $$B_{c,r} = \text{logit}(\hat{p}_{c,r}) - \text{logit}(\bar{p}_{\text{tier}})$$
+3. **Znormalizowana delta 1v1 i synergie 2v2 z tłumieniem próbką ($C_{\text{pair}} \approx 150\text{--}250$):**
+   $$\delta_{A,B}^{\text{raw}} = \big(\text{logit}(p_{A \text{ vs } B}) - \text{logit}(\bar{p}_{\text{tier}})\big) - (B_A - B_B), \qquad \hat{\delta}_{A,B} = \delta_{A,B}^{\text{raw}} \cdot \frac{n_{AB}}{n_{AB} + C_{\text{pair}}}$$
+   Synergia $\hat{\sigma}_{A,C}$ analogicznie względem $(B_A + B_C)$. Wszystkie interakcje ważone są macierzą par ról $W_{r_i, r_j}$.
+
+**Prior strony, aktualizacja 2026-11-16:** osobna obserwacja na mecz, nie pięciu uczestników Blue. $p_{Blue}^*=(wins_{Blue}+0.5\kappa)/(N_{matches}+\kappa)$, $\beta_{side}=\operatorname{logit}(p_{Blue}^*)$. Startowe `side_prior_matches=20000` to jawny konserwatywny prior, nie dowód rzeczywistej równości stron. Zapisywać raw WR, wins/N i wynik po wygładzeniu; strojenie poza holdoutem w Fazie 5.
+
+### 5.3. Prywatne Matchupy z Zanikiem Czasowym (Time Decay)
+`my_history.py` zachowuje surową historię; bootstrap silnika liczy aktualne wagi as-of względem wieku meczu: $w_{\text{age}} = e^{-\ln(2) \cdot \text{dni} / T_{\text{half}}}$ (np. $T_{\text{half}} = 45$ dni). Masa dowodu to $W_c=\sum w$, nie diagnostyka Kisha. Implementacja Fazy 3 używa ważonego posterioru Beta, co zachowuje skończone logity także dla samych zwycięstw/porażek:
+$$p_c^* = \frac{\sum w y + \tau_{\text{champ}} p_c^{\text{prior}}}{W_c + \tau_{\text{champ}}}, \qquad \alpha_c = \operatorname{logit}(p_c^*) - \operatorname{logit}(p_c^{\text{prior}})$$
+Prior konkretnego matchupu wynosi $p_{c,e}^{\text{prior}}=\sigma(B_c-B_e+W_{r,r}\hat\delta_{c,e}^{\text{global}}+\alpha_c)$. Analogiczny posterior z $\tau_{\text{matchup}}$ daje residual $\rho_{c,e}=\operatorname{logit}(p_{c,e}^*)-\operatorname{logit}(p_{c,e}^{\text{prior}})$. Do globalnego logitu dodajemy $\alpha_c+\rho_{c,e}$ dokładnie raz; nie dodajemy ponownie całego globalnego matchupu. Baseline pełnego historycznego draftu pozostaje celem Fazy 5.
+
+**Kwalifikacja i wiarygodność historii prywatnej:**
+* Punkt startowy do walidacji: `max_history_days=90`, `max_matches=500`, półokres 45 dni; opcjonalna data ręcznego resetu. Nie skracać równocześnie okna i półokresu bez pomiaru utraty próbki.
+* Filtrować queue 420, mapę, niepełne gry/remaki i wiek. `startTime` w matchlist jest w sekundach Unix, `gameStartTimestamp` w szczegółach w ms; ponownie walidować zakres lokalnie. Zmiana okna nie usuwa cache.
+* MATCH-V5 nie daje historycznego tier/division/MMR. Nie przypisywać obecnej rangi starym meczom. Również globalne dane opisują kohortę wybraną według rangi w chwili pobrania, nie dowiedzioną historyczną rangę każdego meczu. Można zapisywać `rank_observed_at`, tier, division i LP od teraz.
+* Globalne macierze liczyć osobno per patch. Prywatna historia może obejmować wiele jawnie zapisanych patchy z kontrolą zgodności, decay i resetami po reworkach; nie zerować jej przy każdej aktualizacji. Nie stosować porównania dwóch sąsiednich patchy jako dowodu zgodności całej historii.
+* Hierarchia: globalny matchup/rola → prywatny efekt `(champion, role)` → mocniej wygładzana korekta konkretnego matchupu. Mała próbka powoduje powrót do poziomu wyżej, nie automatyczne pobieranie coraz starszych gier.
+* Zapisywać surowe N, masę dowodu `W=sum(w)` i diagnostykę `n_eff=(sum(w))²/sum(w²)`. Kish n_eff nie zastępuje W w shrinkage. `tau_matchup` stroić wspólnie lub per rola, nie oddzielnie dla każdej skąpej pary.
+* Prywatny offset docelowo odnosić do oczekiwań modelu bazowego dla tych samych gier, żeby nie przejmował wpływu łatwiejszych draftów lub patchy; wszystkie cechy prywatne wyliczać as-of, wyłącznie z wcześniejszych meczów.
+
+### 5.4. Kompozycje, Spiki i Dodatkowe Sygnały
+* **Wektor cech per `(champion_id, role)`:**
+  $$\vec{f}_{c,r} = [\%AD, \%AP, \%True, \text{HardCC}, \text{Engage}, \text{Disengage}, \text{Frontline/EHP}, \text{Waveclear}, \text{Range}]$$
+  * `%AD`, `%AP`, `%True`, `Frontline/EHP` (z `totalDamageTaken + damageSelfMitigated` / czas gry) i `HardCC` (z `challenges.enemyChampionImmobilizations / gameLength`) wyliczane są empirycznie z `MATCH-V5`.
+  * `Engage`, `Disengage`, `Waveclear` (i korekty `Range`) pochodzą z `config/champion_traits.json`.
+* **Nieliniowe kary krzyżowe:**
+  * `Penalty_dmg` proporcjonalna do $\max(0, \sum_{i\in My} f_{i,AD}/5 - 0.72)^2 \cdot \text{Frontline}(\text{Enemy})$ (analogicznie dla AP). Mianownik zawsze 5, również dla niepełnego draftu i małych koalicji Shapleya; nie dzielić przez liczbę już wybranych postaci.
+  * `Penalty_CC` kwadratowa poniżej progu $\theta_{\text{CC}}$.
+  * `Delta_arch`: `Poke(My) * max(0, Engage(Enemy) - Disengage(My))`.
+* **Krzywe faz gry i Okno Zamknięcia (`SpikeTrap`):**
+  Wektor $\vec{P}_{c,r} = [P_{\text{early}}(0\text{--}15\text{m}), P_{\text{mid}}(15\text{--}25\text{m}), P_{\text{late}}(25+\text{m})]$ + oddzielnie estymowane $\Delta \text{GD@15}$ (pod Questy Ról). Kara `SpikeTrap` aktywuje się przy wysokim `early - late` przeciwko dużemu `Waveclear * Disengage`.
+* **Wygładzanie GD@15:** zachować surową średnią, std i liczbę niepustych obserwacji `gd15_n`; prognoza `gd15_expected = gd15_mean * n/(n+20)` (masa prioru konfigurowalna). Brak timeline nadal daje null. Tę samą, jednokrotnie wygładzoną prognozę eksportować do danych ewaluacyjnych i ładować do silnika. W UI zaokrąglać do `+62g` / `-240g`, podawać n.
+* **Skos OTP (sygnał doświadczenia, nie bezpośredni pomiar trudności mechanicznej):** Liczony lokalnie z bazy `MATCH-V5` poprzez porównanie WR graczy występujących na danym championie wielokrotnie ($\ge 10$ gier w bazie) do graczy okazjonalnych — bez odpytywania `CHAMPION-MASTERY-V4`. Uwzględnić selekcję graczy i niepełność obserwowanej historii; nie kumulować silnej kary OTP, komfortu i prywatnego offsetu bez ablacji na danych poza treningiem.
+
+### 5.5. Otwarty Draft, Flex Solver (5!) i Blind Pick
+* **Unbanned Demand:** $D_{c,r} = \frac{PR_{c,r}}{1 - BR_c}$, znormalizowane po usunięciu zbanowanych i wybranych postaci (oraz **bezwzględnie szanujące hovery `championPickIntent` sojuszników przy rekomendacji banów**).
+* **Bayesowski `flex_solver.py` dla `theirTeam`:**
+  W SoloQ LCU **nie ujawnia `assignedPosition` ani `spell1Id` (Smite) przeciwników**. Zamiast oceniać każdego wroga osobno, solver liczy **łączne dopasowanie wybranych $k$ wrogów do 5 unikalnych ról** przez ewaluację wszystkich $5! = 120$ permutacji w NumPy (ważoną rozkładami ról $P(r \mid c)$ w Master+). Wyklucza to sytuacje typu 2 junglerów naraz i automatycznie przekierowuje flex picki na pozostałe wolne linie. Sygnatura funkcji powinna przyjmować opcjonalny `locked_enemy_roles: dict[int, Role] | None = None` pod przyszły override.
+* **Blind Pick Score (`CVaR 15%`):**
+  Racjonalna odpowiedź wroga przez Softmax $p'(e \mid c) \propto D_{e,r} \cdot e^{-\kappa \hat{\delta}_{c,e}}$ minus kara za ogon ryzyka $\lambda_{\text{risk}} \cdot \text{CVaR}_{15\%}(c)$. Ze względu na budżet `< 100 ms`, pełny wektorowy `CVaR` liczymy wyłącznie dla puli użytkownika (macierz `N_pool x N_odpowiedzi`), a dla innych otwartych slotów używamy szybkiej wartości oczekiwanej.
+
+* **Ranking globalny:** minimum 20 obserwacji na roli, bez progu PR; lekka preferencja pewności w utility, nie w P(win), skalowana dopasowaną wagą bazową. UI pokazuje n/PR. Rzadkie legalne picki nie są z definicji wycinane.
+* **BanValue:** od zagrożenia odjąć koszt utraconego picka po naszej stronie, z komfortowo ważonymi scenariuszami osobistej puli. Blue access 0,65 / Red 0,50 to konfigurowalne preferencje. Dodatnią synergię z pulą zachować w koszcie banu także przy wyzerowaniu jej współczynnika P(win) w kalibracji, bez podwójnego liczenia. Hovery nadal bezwzględnie chronione; net<=0 nie daje rekomendacji banu.
+
+### 5.6. Dokładny Shapley Attribution i Pick Regret (doprecyzowanie 2026-11-16)
+* Składowe addytywne/parowe dzielą się symetrycznie ($\frac{1}{2}$ per gracz w parze).
+* `team_attribution`: 32 koalicje pięciu graczy przy ustalonym przeciwniku. Pełne `attribution` dla nieliniowych interakcji między 10 graczami wymaga 1024 koalicji i jest wariantem głównego raportu. Suma 10 udziałów plus jawny baseline strony równa się całemu logitowi. Nie utożsamiać dwóch warunkowych gier 5-osobowych z pełnym Shapleyem 10 graczy. Budżet mierzyć dla całego cyklu, zgodnie z `docs/phase3-verification.md`.
+* Dodatkowo wyliczamy chronologiczny **Marginal Shift** ($\Delta WP_k$) oraz **Pick Regret** ($\text{Score}(\text{wybrany}) - \max \text{Score}$ w danym momencie kolejki).
+
+### 5.7. Kalibracja Wag i Residual ML (Bez Data Leakage!)
+* **Obowiązkowy podział Out-Of-Fold / Czasowy:**
+  * Najpierw wydzielić chronologicznie ostatni, nietknięty zbiór testowy. W danych rozwojowych starszy blok buduje macierze, późniejszy służy do uczenia wag i residual ML, a wydzielony blok/chronologiczne OOF do kalibracji.
+  * Podział 60/40 może być punktem startowym wewnątrz danych rozwojowych; nowsze 40% użyte do uczenia nie jest końcowym testem. Strojenie nie korzysta z końcowego holdoutu.
+  * Podział na poziomie meczu, nigdy uczestnika; cechy globalne i prywatne, ocena doświadczenia oraz prognozy GD@15 muszą być as-of/OOF. Nie wprowadzać faktycznego GD@15 ocenianego meczu do modelu draftu.
+  * Kontrolować log loss, Brier i krzywe kalibracji. Sam spadek Brier nie dowodzi poprawy kalibracji.
+* **Kalibracja wag (`calibrate_weights.py`):**
+  `LogisticRegression(l1_ratio=0, C=...)` na składowych wzoru z późniejszą kontrolą/ograniczeniem znaków współczynników (żeby szum nie odwrócił znaku kar).
+* **Residual ML (`train_residual.py`):**
+  Używamy `LGBMClassifier` z `objective="binary"` oraz parametrem **`init_score=z_engine`** przekazywanym w przestrzeni **log-odds** (nie regresja na prawdopodobieństwach!). Końcowa predykcja:
+  $$P_{\text{final}} = \sigma(z_{\text{engine}} + \Delta z_{\text{ML}})$$
+  W trybie live odpytujemy `LightGBM` **jednym batchem** `(K, n_features)` dla Top-15 kandydatów + bieżącego stanu z ustawieniem **`num_threads=1`**.
+
+---
+
+### 5.8. Timeline’y, role i preferencje — zakres przyjęty 2026-11-15
+
+* **Timeline prywatny w Fazie 2:** pobierać dla wszystkich kwalifikujących się prywatnych gier, przyrostowo i offline; globalny timeline nadal tylko dla podpróbki. Wspólny limiter aplikacji per host uwzględnia również limity metod/usługi i Retry-After. Personal Key ma obecnie 20/s i 100/120 s; metoda MATCH-V5 2000/10 s nie znosi limitu aplikacji. 500 dodatkowych timeline’ów to ok. 10 minut budżetu żądań przy płynnym wykorzystaniu limitu, bez gwarancji czasu ściennego.
+* **Definicje @10/@15:** CS = minionsKilled + jungleMinionsKilled; GD liczyć z totalGold (nie currentGold), XPD z xp. Porównanie roli używa przeciwnika o tej samej teamPosition, z oznaczeniem niepewności i swapów; team GD jest osobną metryką. Obie strony z tego samego frame.
+* **Jakość czasu:** wybierać snapshot według timestampu z jawną tolerancją (punkt startowy ±5 s), zapisywać faktyczny czas/odchylenie. Brak danych i mecz zakończony przed progiem dają null, nie 0. Dane @15 są warunkowane przetrwaniem meczu do 15 min; challenges nie zastępują tego samego pomiaru.
+* **Itemy po MVP:** surowe zdarzenia zachować teraz, lecz pełną rekonstrukcję i scoring indywidualnych spików odłożyć. Uwzględnić ITEM_UNDO, ITEM_DESTROYED, sprzedaż, transformacje, systemowe przyznanie itemów oraz metadane patcha. Niepełne undo (np. oba ID równe 0) oznaczać flagą, nie zgadywać wpływu na scoring.
+* **Main/off-role — aktualizacja użytkownika 2026-11-16:** BOTTOM ma jednego przypiętego maina: Xayah (ostatnia deklaracja użytkownika 2026-11-16). `primary_role`, `allowed_roles`, `off_role_mode=safe_meta`, wpisy `(champion_id, role, comfort_weight, enabled, pinned)`. Na off-role dynamiczne Top 5 z mety po konserwatywnym filtrze prostoty per rola, minimalnym wsparciu Master+ i filtrze wysokiego, dostatecznie udokumentowanego OTP skew. Nie wpisywać na sztywno Veigara/Malphite’a do osobistej puli. Off-role nadal nie dowodzi autofilla; nazwa Auto-Fill Safe oznacza politykę rekomendacji.
+* **Recency Gate:** 5 gier champion/rola w 90 dniach (konfigurowalne). Pinned primary role pozostają poniżej progu z etykietą i komfortem ×0,8; inne wpisy osobiste są nieaktywne. Nie usuwać konfiguracji ani historii. Gate nie zmienia P(Win) ani wag Bayesa; efektywny komfort zastępuje istniejący składnik utility. Off-role pozostaje Safe meta, a świeża praktyka jest jawnym oznaczeniem, nie automatycznym zniesieniem filtrów.
+* **Wildcard BOTTOM, aktualizacja 2026-11-16:** osobna sekcja maksymalnie 1–2 kandydatów spoza puli; główna pula zawiera tylko Xayah; bez dostępnej Xayah limit Wildcard rośnie do 5. Edytowalna lista prostych ADC w `offrole_safety.json` (Jhin, Ashe, Miss Fortune, Caitlyn, Sivir, Varus, Jinx) podlega tym samym progom wsparcia Master+ i OTP. Pokazać tylko gdy P(Win) przewyższa najlepszy dostępny pick z puli o >=3 pp albo nie ma dostępnej Xayah (`wildcard_min_pool_options=1`). Progi i limit konfigurowalne. Porównywać te same oczekiwane scenariusze odpowiedzi przeciwnika; CVaR nadal tylko dla osobistej puli. W przypadku braku strony nie testować nieznanej przewagi P(Win).
+* **GD@15 a preferencje:** w MVP osobna kolumna early z niepewnością, preferencja early wyłączona. Późniejszy utility może łączyć p_win, ryzyko i jawnie przeskalowaną prognozę GD, lecz nie jest procentem wygranej i nie zmienia p_win. Włączenie prognozy GD do modelu P(Win) wymaga uczenia i chronologicznej walidacji; ręczny bonus nie zachowuje kalibracji.
+* **Status sesji w Fazie 4:** najwyżej neutralny licznik obserwowanych gier ranked i czasu; przykładowa granica sesji 60 min od końca poprzedniej gry. Historia queue 420 nie obejmuje całej aktywności użytkownika. Zachować start/end, role, patche, wynik i jakość timeline pod późniejsze analizy.
+* **Po MVP:** opisowe WR względem długości, konwersja przewagi @15 i pozycja w sesji z N/niepewnością; uwzględnić selekcję przetrwania, porę, role, rywali i decyzję kontynuowania gry. Nie diagnozować tiltu/zmęczenia ani nie wpływać tym na scoring bez poprawy na niezależnych przyszłych sesjach.
+
+---
+
+## 6. Roadmap Implementacji (Krok po kroku z Kryteriami Akceptacji)
+
+### Faza 0: Fundament i Metadane (1–2h)
+* **Zadania:**
+  1. Rejestracja projektu w Riot Developer Portal (docelowo wniosek o **Personal Key**, na start działa tymczasowy Development Key).
+  2. Inicjalizacja projektu przez `uv`, konfiguracja `.env` (`RIOT_API_KEY`) i `config/settings.toml`.
+  3. `src/common/types.py` (Enum `Role`, `DraftState`, `PlayerSlot`).
+  4. `src/collector/ddragon.py` + bazowy `config/champion_traits.json` + `src/collector/patch_diff.py` (wyliczający $\gamma_c$ między patchem $t$ a $t-1$).
+* **Kryterium akceptacji:** `ddragon.py` pobiera aktualną wersję gry i buduje `champion_map.json`; `patch_diff.py` poprawnie oznacza zmienione postacie niższym $\gamma$.
+
+### Faza 1: LCU Connector & Odporny Session Parser (2–3h)
+* **Zadania:**
+  1. `src/lcu/connector.py`: Wykrywanie `lockfile` (lub proces przez `psutil`), obsługa stanu przejściowego gdy klient startuje (`ConnectionRefused`/`404`), przypięcie certyfikatu lub izolowany klient HTTP z `verify=False` wyłącznie na literalnym `https://127.0.0.1`, bez proxy środowiskowych i przekierowań, polling `/lol-gameflow/v1/session`. Token nigdy nie opuszcza loopback ani nie trafia do logów/zrzutów. Wznawianie po restarcie/zmianie portu i tokena; jawne stany disconnected/unavailable/error.
+  2. `src/lcu/session_parser.py` z obsługą wszystkich przypadków brzegowych LCU:
+     * Wykrywanie strony mapy (**Blue vs Red**) z jawnego `team == 1/2` (lub 100/200); fallback kolejnością pierwszego picka tylko dla potwierdzonego standardowego draftu. Konflikt/brak dowodów daje None i diagnostykę, nie domyślny Blue.
+     * Rozróżnienie **hover (`championPickIntent`)** vs **kliknięcie w turze (`completed=False`)** vs **twardy lock (`completed=True`)**.
+     * Obsługa pustego `assignedPosition == ""` w **Custom Draftach** (fallback na `None` / config testowy).
+     * Śledzenie **`pickOrderSwaps` i swapów postaci w fazie `FINALIZATION`**, żeby chronologia pod `Marginal Shift` pozostała spójna.
+  3. Offline: syntetyczne fixture’y SoloQ/Custom Draft, symulowane HTTP/timeouty i zmiany credentials; replay oraz polecenie zapisu zanonimizowanych próbek.
+  4. Integracja na Windows po uzyskaniu dostępu do klienta: 3–5 prawdziwych sesji Custom Draft/SoloQ, udokumentowane pochodzenie i scenariusze. Syntetycznych próbek nie oznaczać jako prawdziwe.
+* **Kryterium akceptacji offline:** pytest wykrywa stronę mapy, bany, hover/kliknięcie/lock, swapy i przejścia sesji; nie przerywa pracy na braku roli, kliencie niedostępnym lub restarcie. Historia locków i hash są deterministyczne; HTTP jest wyłącznie GET na loopback.
+* **Kryterium integracyjne:** powyższe potwierdzone na realnych zrzutach Windows. Dostęp do klienta planowany na środę 2026-11-18; do tego czasu status integracji pozostaje nieweryfikowany.
+
+### Faza 2: Kolekcjoner Riot API & ETL w Polars (1–2 wieczory)
+
+Stan implementacji 2026-11-15: kolektory i ETL zaimplementowane; kontrakty, komendy i ograniczenia w `docs/phase2-verification.md`. ETL używa czterech bloków 60/20/10/10 z purge meczów przecinających granice; eksportowane macierze są zamrożone na najstarszym bloku. Dane prywatne mają oddzielny eksport, a ich hierarchiczny scoring powstaje w Fazie 3.
+* **Zadania:**
+  1. `src/collector/rate_limiter.py`: Osobne instancje limitera per host/routing (`euw1` vs `europe`), sterowanie nagłówkami `X-App-Rate-Limit-Count` / `X-Method-Rate-Limit-Count` (bufor 90–95%) + globalny `asyncio.Event` blokujący korutyny na `429 Retry-After`.
+  2. `src/collector/riot_api.py`:
+     * Kolejka `match_ids_queue` w SQLite (zero duplikatów).
+     * Pobieranie graczy z `LEAGUE-V4` (`/challengerleagues`, `/grandmasterleagues`, `/masterleagues` oraz opcjonalnie `entries` z Diamond I na świeżym patchu — z uwagą na brak `summonerId`, wszystko przez `puuid`).
+     * Pobieranie `MATCH-V5` z odrzucaniem remaków (w tym `gameDuration < 300`), niepełnych danych i gier spoza docelowej kolejki/mapy. Globalne macierze rozdzielić według patcha (`info.gameVersion`); prywatną historię kwalifikować między patchami według §5.3.
+     * Globalny `/timeline`: podpróbka 10–15 tys. gier. Prywatny `/timeline`: wszystkie kwalifikujące się gry, wspólny cache i niezależne statusy pobrań. MVP eksportuje cechy @10/@15 z flagami jakości; pełny scoring item spików po MVP.
+     * Zapis spłaszczonych rekordów uczestników w chunkach `.parquet`.
+  3. `src/collector/my_history.py`: Dynamiczne pobieranie aktualnego `PUUID` po `GameName#TagLine` przez `ACCOUNT-V1` przy każdym uruchomieniu (ponieważ Riot szyfruje PUUID per klucz API!) + eksport prywatnych gier i timeline z kwalifikacją 90 dni/500 gier, półokresem 45 dni i hierarchicznym shrinkage zgodnie z §5.3 i §5.8.
+  4. `src/etl/features.py` i `src/etl/build_matrices.py` (Polars `LazyFrame`): Wyliczenie macierzy z podziałem czasowym, oddzielnymi danymi do uczenia/kalibracji i końcowym holdoutem, bez data leakage i eksport do `data/artifacts/engine_cache.npz` + `metadata.json`.
+* **Kryterium akceptacji:** Pełny pipeline Polarsa przelicza paczkę testową meczów w kilka sekund i generuje spójne `.npz` oraz `metadata.json`.
+
+### Faza 3: Silnik Matematyczny w NumPy i Benchmarki (1 weekend)
+
+Implementacja i kontrakty: `docs/phase3-verification.md` (2026-11-16). Uwzględniają zmiany użytkownika dotyczące Safe fallbacku i Recency Gate oraz korektę liczby koalicji Shapleya. Wagi nie są jeszcze kalibrowane; SpikeTrap/early preference/OTP utility domyślnie wyłączone. Historyczne baseline’y pełnego draftu i kalibracja pozostają w Fazie 5.
+* **Zadania:**
+  1. `src/engine/flex_solver.py`: Solver permutacji $5! = 120$ dla `theirTeam` w NumPy + opcjonalny parametr `locked_enemy_roles`.
+  2. `src/engine/math_model.py`: Implementacja logitów, macierzy wag ról, wektorów `(champion_id, role)`, nieliniowych kar kompozycyjnych, `SpikeTrap`, dokładnego Shapleya (32 warunkowo dla drużyny lub 1024 dla pełnych 10 graczy) i prywatnych matchupów.
+  3. `src/engine/simulator.py`: Jawna pula per rola, osobne p_win / expected_gd15 / recommendation_utility; preferencja early wyłączona w MVP. Silnik banów `0/10` (wykluczający hovery sojuszników), wektorowy `CVaR 15%` dla puli użytkownika, *Best-Response* Top-3 dla otwartych ról, `Marginal Shift`, `Pick Regret` i alert Dodge pod Apex Tier (`-20 LP + MMR`).
+* **Kryterium akceptacji:** Testy jednostkowe `pytest` na fixtures z Fazy 1 przechodzą; suma udziałów Shapleya plus baseline równa się $Z_{\text{total}}$ z tolerancją numeryczną; pojedynczy cykl symulacji trwa `< 40 ms`.
+
+### Faza 4: Terminal UI (`rich`) i Pętla Live (2–3h)
+
+Stan 2026-11-16: implementacja oraz offline replay działają. `main.py dashboard` / `dashboard --replay ... --role BOTTOM`. Kontrakty, testy i komendy: `docs/phase4-verification.md`. Rzeczywiste LCU na Windows pozostaje do sprawdzenia na PC; testy offline nie spełniają same tego kryterium integracji.
+* **Zadania:**
+  1. `src/tui/dashboard.py` w `rich.live.Live` (4 panele: Stan + Szansa WR / GD@15 + Alerty; Ranking puli / Bany 0/10 / Auto-Fill Safe + osobny Wildcard; Predykcje otwartych ról + Flex %; Tabela 10 graczy z wpływem $\pm$).
+  2. UI pokazuje prognozę GD@15 obok P(Win), liczność/niepewność i neutralny licznik sesji; bez automatycznej diagnozy formy/tiltu.
+  3. `main.py`: Odpytywanie LCU z przerysowaniem ekranu **wyłącznie przy zmianie hasha stanu draftu** oraz zmianie połączenia/gameflow. `Live(auto_refresh=False)`; licznik sesji aktualizowany wraz ze stanem, bez osobnego timera.
+* **Kryterium akceptacji:** Aplikacja działa stabilnie w trakcie pełnego Custom Drafta oraz kolejki SoloQ bez migotania ekranu i bez blokowania okna gry.
+
+### Faza 5: Kalibracja Wag i Residual ML Validator (1–2 wieczory)
+
+Stan 2026-11-16: wdrożona i uruchomiona także na 40 000 gier. Szczegóły nowego eksperymentu: `docs/phase5-40000-verification.md`; protokół zamrożony przed testem: `docs/phase5-40000-protocol.md`. Na nowym teście EU (828 gier) kalibracja nie poprawiła surowego silnika, a ML i Dodge nie przeszły bramek. Nowe macierze działają z niekalibrowanym silnikiem; odrzucone parametry nie są stosowane. Poprzedni wynik 12k z zaakceptowaną kalibracją pozostaje w `docs/phase5-verification.md` i nie certyfikuje nowych macierzy. Walidacja nie obejmuje prywatnych offsetów ani niepełnych draftów.
+* **Zadania:**
+  1. `src/ml/calibrate_weights.py`: Uczenie i strojenie na blokach rozwojowych/chronologicznych OOF; kalibracja na wydzielonych predykcjach; końcowy późniejszy test nietknięty. Dopasowanie wag przez `LogisticRegression(l1_ratio=0, C=...)` ze sprawdzeniem znaków współczynników.
+  2. `src/ml/train_residual.py`: Wyliczenie $z_{\text{engine}}$ dla zbioru walidacyjnego i trening `LGBMClassifier` bezpośrednio na ramce Polars (`lightgbm[polars]`) z `init_score=z_engine` na zagregowanych cechach 10 postaci dostępnych as-of; bez faktycznego GD@15 ocenianego meczu.
+  3. Podpięcie pod `simulator.py`: Two-Stage Re-ranking tylko dla zaakceptowanego artefaktu i kompletnych scenariuszy. Jedno wywołanie batchowe `(K, n_features)` dla Top-15 kandydatów + bieżącego stanu z `num_threads=1` i kolumną `ML Check` w terminalu.
+* **Kryterium akceptacji:** Poprawa logloss/kalibracji względem bazowych wag ręcznych na oddzielnym zbiorze testowym; narzut czasowy ML w lobby `< 15 ms`.
+
+
+#### Kontrakt walidacji Fazy 5
+Wagi L2 LogisticRegression są uczone na bloku weight_train; osobny calibration służy do kalibracji sigmoidowej. Ujemne współczynniki korzystnie zorientowanych składowych powodują usunięcie cechy i refit, nie posthoc clipping. Residual dostaje chronologiczne OOF init_score, z osobną wcześniejszą kalibracją w każdym foldzie i purge; nie używa późniejszego bloku kalibracji do cofania informacji do treningu. Przy inference surowa resztka Boostera wymaga jawnego dodania bazowego logitu.
+Protokół, progi i modele są zamrażane przed otwarciem końcowego testu. Ten test służy do jednej wcześniej określonej bramki wdrożeniowej, nie do strojenia. Kolejne pomysły wymagają nowego nietkniętego testu. Kalibracja pełnych globalnych draftów nie nadaje automatycznie tego statusu prognozom prywatnym, niepełnym ani opartym na niepewnych rolach. Shapley dotyczy matematycznego modelu; ewentualny ML delta jest oddzielnie ujawnioną resztką w końcowym logitowym bilansie.
+
+
+AKTUALIZACJA WIELOREGIONALNA 2026-11-16
+------------------------------------
+Kontrakt wykonawczy i wyniki: docs/multiregion-verification-2026-11-16.md.
+MATCH-V5: jeden limiter europe dla eun1/euw1, równoległe niezależne americas/asia; LEAGUE-V4 ma limity platformowe. Trwała kolejka SQLite i atomowe shardy Parquet zachowują platform/region z match ID, deduplikują i wznawiają pracę. Jeden proces zapisujący; cel i limit timeline obejmują istniejące dane.
+Schema 4: side bias, PR, role priors i ban demand z EU (fallback NA), macierze ally/opponent i cechy z wszystkich regionów. Globalny podział czasowy z purge. Regionalne wagi LR/LGBM: EU 1, NA .6, Asia .35, inne .25, ustalane przed testem. Sigmoidowa kalibracja na EU; bramki wdrożenia i Dodge na ślepym teście EU (min. 500 gier dla modelu), raport osobno per platforma. Nie stroić na znanym teście: nowe artefakty w nowym katalogu, test po końcu poprzednio ocenionego okresu. Aktualne modele schema 3 pozostają czytelne; ich przebudowa/trening nie jest częścią przygotowania nocnego zbierania.
+Panel banów obejmuje PLANNING i nieukończone akcje ban w BAN_PICK, także między turami; zakończenie rozpoznawane po completed, również dla pominiętych banów.
+
+
+DOPRECYZOWANIE PRZED TESTEM WINDOWS — 2026-11-16
+--------------------------------------------
+`--max-matches` = próby przetwarzania od zera per klaster i per uruchomienie; istniejące zaakceptowane mecze są pomijane. Finalna komenda nocna: 50000 prób/klaster, cel 40000 łącznie, timeline 6000 łącznie. Cel nadal zatrzymuje zapis przed wyczerpaniem większego budżetu; wielkość dostępnej kohorty może ograniczyć wynik.
+`check-lcu`: walidacja NPZ/metadata/puli, źródło lockfile/proces, ustawienie CA oraz najwyżej dwa GET HTTPS na 127.0.0.1. `--offline` nie otwiera połączeń i nie potwierdza gotowości klienta. Bez tokenów/treści błędów transportu w raporcie, bez zmiany zachowania lobby.
+Panel 2: krótkie powody lidera puli i każdego Wildcarda, z faktycznie skalowanych składowych meta, linia, synergia, reszta przeciwników, kompozycja i historia. Kontekst to aktualne postacie/przypisanie MAP ról oraz porównanie z pustym własnym slotem. Nie są to wkłady Shapleya ani pp prawdopodobieństwa; hipotetyczny Best-Response, preferencje utility i residual ML nie są przypisywane tym etykietom. Brak rywala daje `linia ?`. Brak zmian w ocenach i kolejności.
+
+
+EKSPERYMENT REGIONALNY FAZY 5 — 40K, 2026-11-16
+---------------------------------------------
+`build-matrices --matrix-platforms eun1 euw1` tworzy kontrolę EU-only: granice i ID oceny pozostają globalne, filtr dotyczy wyłącznie najstarszego bloku estymacji macierzy. Wariant mieszany zachowuje priorytet EU dla side/PR i wszystkie regiony dla par/cech. Nie wolno budować macierzy z późniejszego testu.
+`train-phase5 --compare-eu-artifact ...` uruchamia wspólny protokół: zagnieżdżone 25/50/75/100% weight_train, stałe starsze macierze, wcześniejsza połowa calibration do sigmoidowej kalibracji i późniejsza połowa EU do krzywych/wstępnego wyboru. Dodatkowy wariant mieszany o tej samej liczności co EU jest wyłącznie kontrolą. Po wyborze wariantu ponowny fit na pełnym weight_train i kalibracja na pełnym wcześniejszym bloku EU; wszystko zamrożone przed odczytem testu.
+`evaluation_players.parquet` zawiera hashowane klucze graczy wyłącznie do oceny zależności — nie są cechami modelu. Bootstrap całych spójnych składowych meczów po wszystkich 10 graczach (również po zmianie roli/strony), 2000 powtórzeń; kontrolnie bloki 40 kolejnych meczów. Mniej niż 20 klastrów lub największy >25% to diagnostyczne przedziały bez zgody na ML. Nie dzielimy sztucznie połączonych graczy dla zwężenia przedziałów. CI warunkowe na wyuczonym modelu, bez zmienności ponownego treningu.
+Nowy test to 2381 gier, w tym 828 EU, zaczynających się po końcu starego testu; jest już zużyty. Kolejny eksperyment wymaga okresu późniejszego niż `available_after_ms` w `data/artifacts/16.22-40000/phase5/model.json`. Kolejny build używa tego katalogu jako `--previous-artifact`, nie pierwotnego 12k.

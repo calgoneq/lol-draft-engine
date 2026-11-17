@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "source": "synthetic",
+  "description": "custom_unknown",
+  "frames": [
+    {
+      "status": "ok",
+      "gameflow": {
+        "phase": "ChampSelect",
+        "gameData": {
+          "gameId": 1,
+          "queue": {
+            "id": 0
+          }
+        }
+      },
+      "session": {
+        "gameId": 1,
+        "localPlayerCellId": 0,
+        "counter": 1,
+        "isCustomGame": true,
+        "myTeam": [
+          {
+            "cellId": 0,
+            "assignedPosition": "",
+            "team": 0,
+            "championId": 0,
+            "championPickIntent": 0,
+            "spell1Id": null,
+            "spell2Id": null
+          },
+          {
+            "cellId": 1,
+            "assignedPosition": "",
+            "team": 0,
+            "championId": 0,
+            "championPickIntent": 0,
+            "spell1Id": null,
+            "spell2Id": null
+          }
+        ],
+        "theirTeam": [
+          {
+            "cellId": 5,
+            "assignedPosition": "",
+            "team": 0,
+            "championId": 0,
+            "championPickIntent": 0,
+            "spell1Id": null,
+            "spell2Id": null
+          },
+          {
+            "cellId": 6,
+            "assignedPosition": "",
+            "team": 0,
+            "championId": 0,
+            "championPickIntent": 0,
+            "spell1Id": null,
+            "spell2Id": null
+          }
+        ],
+        "actions": null,
+        "bans": null,
+        "timer": {
+          "phase": "PLANNING",
+          "adjustedTimeLeftInPhase": 30000
+        },
+        "pickOrderSwaps": null,
+        "trades": null,
+        "hasSimultaneousPicks": false,
+        "hasSimultaneousBans": true
+      }
+    }
+  ]
+}

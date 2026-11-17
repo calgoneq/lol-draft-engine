@@ -1,0 +1,46 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache/
+
+# Virtual environments
+.venv/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+*.local
+
+# Local League client credentials
+lockfile
+
+# Data storage (don't commit heavy game datasets)
+data/raw/*
+!data/raw/.gitkeep
+data/artifacts/**/*.npz
+data/artifacts/**/*.parquet
+data/artifacts/*.sqlite
+data/artifacts/*.sqlite3
+data/artifacts/**/phase5/
+*.sqlite
+*.sqlite3
+
+# OS files
+.DS_Store
+
+# Portable runtime snapshots included in this repository.
+!/data/artifacts/16.22/engine_cache.npz
+!/data/artifacts/16.22/splits.parquet
+!/data/artifacts/16.22/phase5/
+/data/artifacts/16.22/phase5/*
+!/data/artifacts/16.22/phase5/model.json
+!/data/artifacts/16.22-40000/engine_cache.npz
+!/data/artifacts/16.22-40000/splits.parquet
+!/data/artifacts/16.22-40000/phase5/
+/data/artifacts/16.22-40000/phase5/*
+!/data/artifacts/16.22-40000/phase5/model.json

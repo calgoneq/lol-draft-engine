@@ -1,0 +1,92 @@
+[league]
+platform = "eun1"
+routing = "europe"
+# Fallback paths for League client lockfile if psutil auto-detection fails:
+# macOS default: /Applications/League of Legends.app/Contents/LoL
+# Windows default: C:/Riot Games/League of Legends
+macos_path = "/Applications/League of Legends.app/Contents/LoL"
+windows_path = "C:/Riot Games/League of Legends"
+
+[lcu]
+poll_interval_ms = 500
+request_timeout_s = 2.0
+# Optional trusted CA bundle for LCU. Without it TLS verification is disabled
+# only inside the GET-only, proxy-free client bound to https://127.0.0.1.
+# ca_bundle = "config/riotgames.pem"
+
+[engine]
+# Dodge alert threshold (Master+ penalty is -20 LP and MMR drop, so only warn on severe disadvantage)
+dodge_warning_wr_threshold = 0.38
+# Risk aversion coefficient for CVaR (15% tail)
+lambda_risk = 0.35
+# Minimum games shrinkage constant
+pair_shrinkage_constant = 200.0
+# Half-life for player personal history decay in days
+personal_history_half_life_days = 45.0
+# Personal Bayes uses all compatible private patches within the history window.
+personal_tau_champion = 50.0
+personal_tau_matchup = 80.0
+# Eligibility/comfort only: this gate never changes P(Win) or Bayes evidence weights.
+recency_min_games = 5
+recency_window_days = 90
+recency_pinned_comfort_factor = 0.8
+# Auto-Fill Safe: reviewed role complexity in offrole_safety.json; OTP is observational.
+fallback_max_difficulty = 5.0
+fallback_min_games = 50
+fallback_min_master_games = 10
+fallback_max_otp_skew = 0.08
+fallback_otp_min_group = 10
+fallback_difficulty_weight = 0.04
+cvar_alpha = 0.15
+response_temperature = 5.0
+comfort_utility_weight = 0.02
+early_preference_weight = 0.0
+otp_utility_weight = 0.0
+spike_trap_weight = 0.0
+# Applied once by build-matrices; rebuild artifacts after changing these priors.
+side_prior_matches = 20000.0
+gd15_prior_observations = 20.0
+# Optional suggestions kept separate from the three-champion BOTTOM pool.
+wildcard_enabled = true
+wildcard_min_p_win_gain = 0.03
+wildcard_min_pool_options = 1
+wildcard_max_options = 2
+wildcard_depleted_options = 5
+base_prior_mass = 100.0
+diamond_prior_cap = 50.0
+global_min_role_games = 20
+global_confidence_weight = 0.35
+ban_opportunity_weight = 1.0
+ban_pool_synergy_weight = 1.0
+ban_blue_access = 0.65
+ban_red_access = 0.5
+dodge_enabled = false
+
+[collector]
+# Persistent per-patch cap for global timelines; private eligible games all get timelines.
+timeline_subsample_size = 15000
+# Target queues (420 = 5v5 Ranked Solo)
+queue_id = 420
+max_history_days = 90
+max_matches = 500
+timeline_tolerance_ms = 5000
+request_timeout_s = 20.0
+max_retries = 3
+rate_limit_utilization = 0.9
+# Optional timezone-aware reset; old cache is preserved:
+# history_reset_at = 2026-10-01T00:00:00Z
+
+[ml]
+# Relative regional training weights; calibration and deployment gates prioritize EU.
+region_weight_eu = 1.0
+region_weight_na = 0.6
+region_weight_asia = 0.35
+region_weight_other = 0.25
+enabled = false
+max_candidates = 15
+logistic_c = 1.0
+residual_estimators = 60
+min_logloss_gain = 0.001
+min_brier_gain = 0.0005
+max_ece = 0.05
+min_dodge_tail_games = 100
