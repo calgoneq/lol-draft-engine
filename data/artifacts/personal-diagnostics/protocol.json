@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "as_of_ms": 1794509798647,
+  "window_days": 90,
+  "frame_tolerance_ms": 5000,
+  "train_fraction": 0.6,
+  "prior_mass": 20,
+  "logistic_c": 0.25,
+  "bootstrap_repeats": 2000,
+  "seed": 16,
+  "bootstrap": "UTC calendar days",
+  "front_champions": [
+    "Alistar",
+    "Amumu",
+    "Braum",
+    "Chogath",
+    "DrMundo",
+    "Galio",
+    "Gragas",
+    "KSante",
+    "Leona",
+    "Malphite",
+    "Maokai",
+    "Nautilus",
+    "Nunu",
+    "Ornn",
+    "Poppy",
+    "Rammus",
+    "Rell",
+    "Sejuani",
+    "Shen",
+    "Sion",
+    "Skarner",
+    "TahmKench",
+    "Taric",
+    "Zac"
+  ],
+  "front_definition": "at least one listed champion among the other four allies",
+  "profile": "expanding earlier completed games, same champion/role, 90 days; neutral prior",
+  "baseline": "champion-role indicators known in training",
+  "variants": [
+    "baseline",
+    "historical_lane",
+    "historical_lane_front_interaction"
+  ],
+  "feature_contract": "draft identities and past games only; actual current GD15 used only in retrospective tables",
+  "inputs": {
+    "my_games.parquet": "4db57cabb2c043acc7060dded4535d7913fed4c2d0c49fb799dd86ea3a26e845",
+    "my_timeline_features.parquet": "61442d05be9caf33f1db77aeb2827be770dae5baee72f0c601078b91d76c0944"
+  }
+}

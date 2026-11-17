@@ -112,6 +112,10 @@ uv run --locked python main.py build-matrices --patch 16.22
 
 Private exports are `data/raw/private/my_games.parquet` and `my_timeline_features.parquet`; `history_metadata.json` records counts, window and quality. Use `history --limit 5` for a small API check: it replaces the private export with that smaller window while preserving the full shared cache. Re-run without `--limit` to restore the full export. Completed resources are reused; reruns still resolve ACCOUNT-V1 and list current IDs. No daily key regeneration is required for the configured Personal Key.
 
+This private repository includes both personal Parquet snapshots (198 games). `my_games.parquet` supplies the existing personal Bayesian adjustments; `my_timeline_features.parquet` adds descriptive lane observations. The dashboard shows **your GD@15 and n beside meta GD@15 and n**, for each champion/role. Your value is the arithmetic mean of valid observations within the configured 90-day window at startup; the meta value is the existing smoothed estimate from matrix-training games. These are different populations, not a direct estimate of your advantage over Master+. Missing measurements display `— (0)`.
+
+This display does not change `p_win`, utility, calibration or ML. The existing 45-day decay still belongs to the Bayesian outcome model; it is not applied again to the descriptive gold average. The dashboard reads personal data at startup and does not automatically fetch completed games. To update after playing, run `history` with your locally configured Riot key and restart the dashboard. Copy **both** exports together if transferring a newer snapshot manually. See [personal lane diagnostics](docs/personal-lane-diagnostics.md) for the chronological experiment and its inconclusive result.
+
 The SQLite queue tracks match/timeline retries independently. Raw JSON is compressed; Parquet writes and cache writes are atomic per file. Run collectors sequentially when using separate CLI processes. Application limits, method limits and 429 Retry-After all constrain requests; larger MATCH-V5 method limits do not override the Personal Key's application budget.
 
 Meta shards live under `data/raw/meta/patch=<patch>/`. Default ETL outputs live under `data/artifacts/<patch>/`: `engine_cache.npz`, `metadata.json`, `splits.parquet`, `training_observations.parquet` and `evaluation_features.parquet`. The oldest 60% builds aggregates, followed by 20% weight-training, 10% calibration and 10% final test; games crossing block boundaries are purged. At least 10 distinct start times are required, and much larger samples are needed for useful modeling. Exported aggregate values are not yet calibrated draft predictions.
@@ -183,7 +187,7 @@ See [regional verification, overnight command, EU weighting and fresh-test contr
 
 ## Before playing: LCU preflight
 
-The private GitHub repository includes the files required to run the 40k dashboard. Follow [WINDOWS.md](WINDOWS.md) to install and test it. Copy `data/raw/private/my_games.parquet` separately if you want the personal history layer on Windows. The local dashboard works without a Riot API key.
+The private GitHub repository includes the files required to run the 40k dashboard **and both personal Parquet files**. Follow [WINDOWS.md](WINDOWS.md) to install and test it. A fresh clone or ZIP includes the personal history layer and your lane statistics; no separate transfer is needed. The local dashboard works without a Riot API key. The `.env` and raw API cache remain local.
 
 After logging into the League client, run these commands from the project directory:
 

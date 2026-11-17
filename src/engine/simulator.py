@@ -9,6 +9,7 @@ from src.common.types import DraftState, PlayerSlot, Role, TeamSide
 from src.engine.flex_solver import solve_flex
 from src.engine.math_model import MathModel, sigmoid, COMPONENT_NAMES
 from src.engine.activity import ActivityGate
+from src.engine.personal_lane import PersonalLaneProfile
 
 ROLES=tuple(Role)
 
@@ -29,6 +30,7 @@ def lower_tail_cvar(values, probabilities, alpha=.15):
 class Simulator:
     def __init__(self, model: MathModel, pool: PlayerPool, settings: EngineSettings | None = None):
         self.model=model;self.data=model.data;self.pool=pool;self.settings=settings or EngineSettings()
+        self.personal_lane = getattr(model, 'personal_lane', PersonalLaneProfile())
         self.activity=ActivityGate(getattr(model,'history_rows',()),as_of_ms=getattr(model,'as_of_ms',0),settings=self.settings,primary_role=pool.primary_role)
         self.pool_by_role={r:[p for p in pool.pool if p.role==r and self.activity.entry(p)['active']] if r in pool.allowed_roles else [] for r in ROLES}
 
@@ -116,6 +118,7 @@ class Simulator:
             utility-=self.settings.global_confidence_weight*self.model.scoring_coefficients[0]*self.data.base_std[nodes]
         role_total=max(self.data.popularity_counts[1+role::5].sum(),1)
         return [dict(champion_id=int(c),p_win=float(p[i]) if side else None,expected_gd15=float(gd[i]) if np.isfinite(gd[i]) else None,
+                     **(self.personal_lane.get(c, ROLES[role].value) if local else {}),
                      recommendation_utility=float(utility[i]),cvar_loss=float(risk[i]),training_n=int(self.data.counts[nodes[i]]),
                      role_pick_rate=float(self.data.popularity_counts[nodes[i]]/role_total),
                      popularity_n=int(self.data.popularity_counts[nodes[i]]),
@@ -342,6 +345,8 @@ class Simulator:
         if not self.data.metadata.get('ban_observed_matches'):warnings.append('ban_rate_unavailable; demand_uses_pick_rate')
         if (self.data.counts[own[own>0]]<20).any() or (self.data.counts[enemy[enemy>0]]<20).any():warnings.append('sparse_global_support')
         result=dict(active=True,p_win=prob if side else None,expected_gd15=float(gd) if np.isfinite(gd) else None,
+            **self.personal_lane.get(self.data.champion(local_node), ROLES[local_role].value if local_role is not None else ''),
+            personal_gd15_window_days=self.personal_lane.window_days,
             gd15_n=int(self.data.gd15_n[local_node]),
             popularity_scope=self.data.metadata.get('region_policy',{}).get('priority_platforms',[]),
             recommendation_utility=prob,logit=z,calibrated=calibrated,recommendations=recommendations,

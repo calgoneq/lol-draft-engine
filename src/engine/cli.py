@@ -42,7 +42,8 @@ def engine_check(artifact_dir):
                   calibrated_global_full_draft=bool(model.data.metadata.get('calibrated',False)),
                   phase5_status=model.data.metadata.get('phase5_status','not_trained'),
                   ml_enabled=model.ml_runtime is not None,dodge_enabled=simulator.settings.dodge_enabled,
-                  pool_activity=[dict(champion_id=p.champion_id,**simulator.activity.entry(p)) for p in simulator.pool.pool],
+                  pool_activity=[dict(champion_id=p.champion_id,**simulator.activity.entry(p),
+                      **simulator.personal_lane.get(p.champion_id, p.role.value)) for p in simulator.pool.pool],
                   safe_meta_candidates={r.value:len(simulator._safe_meta(i)) for i,r in enumerate(Role) if r!=simulator.pool.primary_role})
     print(json.dumps(report,indent=2,ensure_ascii=False))
 

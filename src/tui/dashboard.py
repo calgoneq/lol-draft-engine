@@ -114,7 +114,8 @@ class Dashboard:
                         f"Rola: {state.local_role.value if state.local_role else 'nieznana'} · Locki: {locks}/10\n")
             label = 'skalibrowane' if report['calibrated'] else 'NIEKALIBROWANE'
             body.append(f"P(win) {probability(report['p_win'])}  ·  {label}\n", style='bold yellow' if not report['calibrated'] else 'bold')
-            body.append(f"GD@15: {gold(report['expected_gd15'])} · n={report['gd15_n']} timeline’ów\n")
+            body.append(f"GD@15 · Ty {gold(report['personal_gd15'])} (n={report['personal_gd15_n']})"
+                        f" | Meta {gold(report['expected_gd15'])} (n={report['gd15_n']})\n")
             if locks == 0:
                 body.append('Pusty draft: wynik bazowy, bez informacji o kompozycjach.\n', style='dim')
             if report['dodge_warning']:
@@ -135,21 +136,24 @@ class Dashboard:
                 body.append('Mała próba dla części wybranych postaci.\n', style='yellow')
             if state.warnings:
                 body.append('Stan LCU zawiera niepewne dane; zachowano nieznane wartości.\n', style='yellow')
-            body.append('GD@15 to prognoza, n oznacza obserwacje; utility ≠ P(win).', style='dim')
+            body.append(f"Ty: średnia z {report['personal_gd15_window_days']} dni; Meta: wygładzona prognoza.\n"
+                        'n = poprawne obserwacje @15; utility ≠ P(win).', style='dim')
         return Panel(body, title='1 · Stan draftu i alerty', subtitle=self.session.label,
                      subtitle_align='right', border_style='cyan')
 
     def _pick_table(self, picks):
         table = Table(box=box.SIMPLE, expand=True, padding=(0,1), show_edge=False)
-        for title in ('Champion','P(win)','GD@15','n@15','Utility','ML Check'):
+        for title in ('Champion','P(win)','Moje GD15','Meta GD15','Utility','ML Check'):
             table.add_column(title, justify='left' if title=='Champion' else 'right', no_wrap=title!='Champion')
         for pick in picks:
             activity = pick.get('activity') or {}
             name = self.name(pick['champion_id'])
             if activity and not activity.get('recently_practiced'):
                 name += ' *'
-            table.add_row(Text(name), probability(pick['p_win']), gold(pick['expected_gd15']),
-                          str(pick['gd15_n']), f"{pick['recommendation_utility']:.3f}",probability(pick.get('ml_p_win')))
+            table.add_row(Text(name), probability(pick['p_win']),
+                          f"{gold(pick.get('personal_gd15'))} ({pick.get('personal_gd15_n', 0)})",
+                          f"{gold(pick['expected_gd15'])} ({pick['gd15_n']})",
+                          f"{pick['recommendation_utility']:.3f}",probability(pick.get('ml_p_win')))
         return table
 
     def _ranking(self):
@@ -184,7 +188,8 @@ class Dashboard:
             parts.append(Text(f'Wildcard · {why}', style='bold magenta'))
             for pick in wildcard['top_picks']:
                 parts.append(Text(f"{self.name(pick['champion_id'])} · {probability(pick['p_win'])} · "
-                    f"Δ {signed(pick['p_win_gain'],scale=100,suffix=' pp',digits=1)} · GD15 {gold(pick['expected_gd15'])} · {pick.get('reason','—')}",
+                    f"GD15 Ty {gold(pick.get('personal_gd15'))} ({pick.get('personal_gd15_n', 0)}) / "
+                    f"Meta {gold(pick['expected_gd15'])} ({pick['gd15_n']}) · {pick.get('reason','—')}",
                     no_wrap=True,overflow='ellipsis'))
         elif wildcard['reason']!='not_applicable':
             parts.append(Text(f"Wildcard: brak opcji spełniających warunek (+{100*wildcard['min_p_win_gain']:.1f} pp / mała pula).",style='dim'))

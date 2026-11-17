@@ -11,6 +11,7 @@ from src.common.config import ARTIFACTS_DIR, RAW_DATA_DIR, CONFIG_DIR, AppConfig
 from src.common.files import write_json
 from src.common.metadata import load_champion_traits
 from src.engine.math_model import EngineData, MathModel, ModelWeights, PersonalBayes
+from src.engine.personal_lane import PersonalLaneProfile, lane_observations
 
 
 def load_engine(artifact_dir: Path, config: AppConfig, *, raw_root: Path = RAW_DATA_DIR, as_of_ms: int | None = None,
@@ -121,6 +122,11 @@ def load_engine(artifact_dir: Path, config: AppConfig, *, raw_root: Path = RAW_D
     model=MathModel(data,personal,weights)
     model.history_rows=rows
     model.as_of_ms=as_of_ms
+    timeline_path = raw_root / 'private/my_timeline_features.parquet'
+    timelines = pl.read_parquet(timeline_path).to_dicts() if include_personal and timeline_path.exists() else []
+    observations = lane_observations(rows, timelines, as_of_ms=as_of_ms,
+        max_history_days=config.collector.max_history_days, tolerance_ms=config.collector.timeline_tolerance_ms)
+    model.personal_lane = PersonalLaneProfile(observations, window_days=config.collector.max_history_days)
     if enable_phase5:
         from src.ml.runtime import attach_phase5
         attach_phase5(model,artifact_dir,config,as_of_ms)

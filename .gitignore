@@ -44,3 +44,9 @@ data/artifacts/**/phase5/
 !/data/artifacts/16.22-40000/phase5/
 /data/artifacts/16.22-40000/phase5/*
 !/data/artifacts/16.22-40000/phase5/model.json
+
+# Explicit personal snapshots for the owner's private Windows checkout.
+!/data/raw/private/
+/data/raw/private/*
+!/data/raw/private/my_games.parquet
+!/data/raw/private/my_timeline_features.parquet

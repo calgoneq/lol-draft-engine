@@ -1,0 +1,794 @@
+{
+  "protocol": {
+    "version": 1,
+    "as_of_ms": 1794509798647,
+    "window_days": 90,
+    "frame_tolerance_ms": 5000,
+    "train_fraction": 0.6,
+    "prior_mass": 20,
+    "logistic_c": 0.25,
+    "bootstrap_repeats": 2000,
+    "seed": 16,
+    "bootstrap": "UTC calendar days",
+    "front_champions": [
+      "Alistar",
+      "Amumu",
+      "Braum",
+      "Chogath",
+      "DrMundo",
+      "Galio",
+      "Gragas",
+      "KSante",
+      "Leona",
+      "Malphite",
+      "Maokai",
+      "Nautilus",
+      "Nunu",
+      "Ornn",
+      "Poppy",
+      "Rammus",
+      "Rell",
+      "Sejuani",
+      "Shen",
+      "Sion",
+      "Skarner",
+      "TahmKench",
+      "Taric",
+      "Zac"
+    ],
+    "front_definition": "at least one listed champion among the other four allies",
+    "profile": "expanding earlier completed games, same champion/role, 90 days; neutral prior",
+    "baseline": "champion-role indicators known in training",
+    "variants": [
+      "baseline",
+      "historical_lane",
+      "historical_lane_front_interaction"
+    ],
+    "feature_contract": "draft identities and past games only; actual current GD15 used only in retrospective tables",
+    "inputs": {
+      "my_games.parquet": "4db57cabb2c043acc7060dded4535d7913fed4c2d0c49fb799dd86ea3a26e845",
+      "my_timeline_features.parquet": "61442d05be9caf33f1db77aeb2827be770dae5baee72f0c601078b91d76c0944"
+    }
+  },
+  "raw_games": 198,
+  "valid_lane_games": 196,
+  "missing_lineups": 0,
+  "train_n": 117,
+  "test_n": 79,
+  "boundary_ms": 1790634810117,
+  "purged_n": 0,
+  "test_days": {
+    "matches": 79,
+    "clusters": 20,
+    "largest_cluster": 13,
+    "largest_share": 0.16455696202531644,
+    "effective_clusters": 11.79773156899811,
+    "inference_reliable": true,
+    "repeats": 2000,
+    "seed": 16,
+    "min_clusters": 20,
+    "max_cluster_share": 0.25
+  },
+  "metrics": {
+    "baseline": {
+      "n": 79,
+      "logloss": 0.6884325728003351,
+      "brier": 0.24766291445350516,
+      "ece": 0.03357526882241477,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 1,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 2,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 3,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 4,
+          "n": 7,
+          "predicted": 0.48946115194346657,
+          "observed": 0.5714285714285714
+        },
+        {
+          "bin": 5,
+          "n": 72,
+          "predicted": 0.5566482541746532,
+          "observed": 0.5277777777777778
+        },
+        {
+          "bin": 6,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 7,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 8,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 9,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        }
+      ]
+    },
+    "historical_lane": {
+      "n": 79,
+      "logloss": 0.6880911977432613,
+      "brier": 0.24749251553812038,
+      "ece": 0.03342468060826136,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 1,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 2,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 3,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 4,
+          "n": 7,
+          "predicted": 0.48731007091232154,
+          "observed": 0.5714285714285714
+        },
+        {
+          "bin": 5,
+          "n": 72,
+          "predicted": 0.5562738925616514,
+          "observed": 0.5277777777777778
+        },
+        {
+          "bin": 6,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 7,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 8,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 9,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        }
+      ]
+    },
+    "historical_lane_front_interaction": {
+      "n": 79,
+      "logloss": 0.6903480249713435,
+      "brier": 0.24858358848766707,
+      "ece": 0.031928943006549776,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 1,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 2,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 3,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 4,
+          "n": 9,
+          "predicted": 0.48676485869474906,
+          "observed": 0.5555555555555556
+        },
+        {
+          "bin": 5,
+          "n": 70,
+          "predicted": 0.5557610032252882,
+          "observed": 0.5285714285714286
+        },
+        {
+          "bin": 6,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 7,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 8,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 9,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        }
+      ]
+    },
+    "constant_train_prior": {
+      "n": 79,
+      "logloss": 0.6931347892895878,
+      "brier": 0.24998323975904582,
+      "ece": 0.0313796404637805,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 1,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 2,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 3,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 4,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 5,
+          "n": 79,
+          "predicted": 0.5630252100840336,
+          "observed": 0.5316455696202531
+        },
+        {
+          "bin": 6,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 7,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 8,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        },
+        {
+          "bin": 9,
+          "n": 0,
+          "predicted": null,
+          "observed": null
+        }
+      ]
+    }
+  },
+  "paired_differences": {
+    "lane_vs_baseline": {
+      "logloss": {
+        "delta": -0.0003413750570736211,
+        "low": -0.0009322164507710737,
+        "high": 0.00015195467524975896
+      },
+      "brier": {
+        "delta": -0.00017039891538485428,
+        "low": -0.00046481195482705356,
+        "high": 7.684848442600106e-05
+      }
+    },
+    "front_vs_lane": {
+      "logloss": {
+        "delta": 0.002256827228082053,
+        "low": -0.002046128140430681,
+        "high": 0.006918026283378841
+      },
+      "brier": {
+        "delta": 0.001091072949546675,
+        "low": -0.00103560423228126,
+        "high": 0.0033986815475688915
+      }
+    }
+  },
+  "front_association_when_behind": {
+    "delta_wr": 0.07142857142857145,
+    "low": -0.2527995391705069,
+    "high": 0.34031741484100814,
+    "valid_draws": 2000,
+    "clusters": {
+      "matches": 46,
+      "clusters": 18,
+      "largest_cluster": 9,
+      "largest_share": 0.1956521739130435,
+      "effective_clusters": 10.58,
+      "inference_reliable": false,
+      "repeats": 2000,
+      "seed": 16,
+      "min_clusters": 20,
+      "max_cluster_share": 0.25
+    }
+  },
+  "train_groups": [
+    {
+      "scope": "all",
+      "lane": "ahead",
+      "front": null,
+      "n": 73,
+      "wins": 50,
+      "wr": 0.684931506849315,
+      "mean_gd15": 1183.6986301369864
+    },
+    {
+      "scope": "all",
+      "lane": "ahead",
+      "front": 0,
+      "n": 43,
+      "wins": 27,
+      "wr": 0.627906976744186,
+      "mean_gd15": 1123.4651162790697
+    },
+    {
+      "scope": "all",
+      "lane": "ahead",
+      "front": 1,
+      "n": 30,
+      "wins": 23,
+      "wr": 0.7666666666666667,
+      "mean_gd15": 1270.0333333333333
+    },
+    {
+      "scope": "all",
+      "lane": "behind",
+      "front": null,
+      "n": 44,
+      "wins": 16,
+      "wr": 0.36363636363636365,
+      "mean_gd15": -1477.5681818181818
+    },
+    {
+      "scope": "all",
+      "lane": "behind",
+      "front": 0,
+      "n": 26,
+      "wins": 11,
+      "wr": 0.4230769230769231,
+      "mean_gd15": -1612.3076923076924
+    },
+    {
+      "scope": "all",
+      "lane": "behind",
+      "front": 1,
+      "n": 18,
+      "wins": 5,
+      "wr": 0.2777777777777778,
+      "mean_gd15": -1282.9444444444443
+    },
+    {
+      "scope": "all",
+      "lane": "even",
+      "front": null,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "all",
+      "lane": "even",
+      "front": 0,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "all",
+      "lane": "even",
+      "front": 1,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "ahead",
+      "front": null,
+      "n": 60,
+      "wins": 42,
+      "wr": 0.7,
+      "mean_gd15": 1204.1666666666667
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "ahead",
+      "front": 0,
+      "n": 35,
+      "wins": 22,
+      "wr": 0.6285714285714286,
+      "mean_gd15": 1080.9714285714285
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "ahead",
+      "front": 1,
+      "n": 25,
+      "wins": 20,
+      "wr": 0.8,
+      "mean_gd15": 1376.64
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "behind",
+      "front": null,
+      "n": 34,
+      "wins": 13,
+      "wr": 0.38235294117647056,
+      "mean_gd15": -1381.3823529411766
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "behind",
+      "front": 0,
+      "n": 22,
+      "wins": 9,
+      "wr": 0.4090909090909091,
+      "mean_gd15": -1530.2272727272727
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "behind",
+      "front": 1,
+      "n": 12,
+      "wins": 4,
+      "wr": 0.3333333333333333,
+      "mean_gd15": -1108.5
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "even",
+      "front": null,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "even",
+      "front": 0,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "even",
+      "front": 1,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    }
+  ],
+  "test_groups": [
+    {
+      "scope": "all",
+      "lane": "ahead",
+      "front": null,
+      "n": 33,
+      "wins": 21,
+      "wr": 0.6363636363636364,
+      "mean_gd15": 1274.1515151515152
+    },
+    {
+      "scope": "all",
+      "lane": "ahead",
+      "front": 0,
+      "n": 25,
+      "wins": 18,
+      "wr": 0.72,
+      "mean_gd15": 1403.52
+    },
+    {
+      "scope": "all",
+      "lane": "ahead",
+      "front": 1,
+      "n": 8,
+      "wins": 3,
+      "wr": 0.375,
+      "mean_gd15": 869.875
+    },
+    {
+      "scope": "all",
+      "lane": "behind",
+      "front": null,
+      "n": 46,
+      "wins": 21,
+      "wr": 0.45652173913043476,
+      "mean_gd15": -1419.3478260869565
+    },
+    {
+      "scope": "all",
+      "lane": "behind",
+      "front": 0,
+      "n": 28,
+      "wins": 12,
+      "wr": 0.42857142857142855,
+      "mean_gd15": -1278.5
+    },
+    {
+      "scope": "all",
+      "lane": "behind",
+      "front": 1,
+      "n": 18,
+      "wins": 9,
+      "wr": 0.5,
+      "mean_gd15": -1638.4444444444443
+    },
+    {
+      "scope": "all",
+      "lane": "even",
+      "front": null,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "all",
+      "lane": "even",
+      "front": 0,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "all",
+      "lane": "even",
+      "front": 1,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "ahead",
+      "front": null,
+      "n": 21,
+      "wins": 15,
+      "wr": 0.7142857142857143,
+      "mean_gd15": 1213.6666666666667
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "ahead",
+      "front": 0,
+      "n": 15,
+      "wins": 13,
+      "wr": 0.8666666666666667,
+      "mean_gd15": 1444.1333333333334
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "ahead",
+      "front": 1,
+      "n": 6,
+      "wins": 2,
+      "wr": 0.3333333333333333,
+      "mean_gd15": 637.5
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "behind",
+      "front": null,
+      "n": 24,
+      "wins": 12,
+      "wr": 0.5,
+      "mean_gd15": -1292.6666666666667
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "behind",
+      "front": 0,
+      "n": 14,
+      "wins": 7,
+      "wr": 0.5,
+      "mean_gd15": -1133.142857142857
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "behind",
+      "front": 1,
+      "n": 10,
+      "wins": 5,
+      "wr": 0.5,
+      "mean_gd15": -1516.0
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "even",
+      "front": null,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "even",
+      "front": 0,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    },
+    {
+      "scope": "Xayah_BOTTOM",
+      "lane": "even",
+      "front": 1,
+      "n": 0,
+      "wins": 0,
+      "wr": null,
+      "mean_gd15": null
+    }
+  ],
+  "test_cold_start_n": 2,
+  "fitted": {
+    "baseline": {
+      "coefficients": [
+        -0.12267203301690778,
+        0.1126187581631751,
+        -0.02686857293998463,
+        0.1126187581631751,
+        0.1126187581631751,
+        0.1126187581631751,
+        -0.12267203301690778,
+        -0.12267203301690778,
+        -0.12267203301690778,
+        0.1126187581631751,
+        -0.12267203301690778,
+        0.09290515818753922,
+        -0.12267203301690778,
+        -0.12267203301690778,
+        0.22413281253087436
+      ],
+      "intercept": 0.080510396344335
+    },
+    "historical_lane": {
+      "coefficients": [
+        -0.12251784733122192,
+        0.11276926966779434,
+        -0.02519085975243146,
+        0.11276926966779434,
+        0.11276926966779434,
+        0.11276926966779434,
+        -0.12251784733122192,
+        -0.12251784733122192,
+        -0.12251784733122192,
+        0.11276926966779434,
+        -0.12251784733122192,
+        0.09313714222083122,
+        -0.12251784733122192,
+        -0.12251784733122192,
+        0.2200884743714291,
+        0.04373385134136761,
+        0.010853040943303206
+      ],
+      "intercept": 0.07762615592424699
+    },
+    "historical_lane_front_interaction": {
+      "coefficients": [
+        -0.12036393616117448,
+        0.11508915547591718,
+        -0.03286587337104178,
+        0.10934797898520152,
+        0.11508915547591718,
+        0.10934797898520152,
+        -0.12036393616117448,
+        -0.126155049298154,
+        -0.126155049298154,
+        0.11508915547591718,
+        -0.126155049298154,
+        0.09419087905875367,
+        -0.12036393616117448,
+        -0.12036393616117448,
+        0.222949470774319,
+        0.0471728249447412,
+        0.011470124592587312,
+        0.08858928452999765,
+        0.02572094323283662
+      ],
+      "intercept": 0.03431165581048143
+    }
+  },
+  "limitations": [
+    "Known personal history, exploratory time holdout, not a new blind production gate",
+    "One player, small role samples; UTC-day bootstrap does not remove all dependence",
+    "Front champion proxy does not observe build or execution; associations are not causal",
+    "Historical profiles update after completed holdout games; fitted coefficients stay frozen",
+    "Current GD15 is post-draft information; only historical summaries could enter later utility"
+  ]
+}
